@@ -148,7 +148,7 @@ y se reaplica al cargar.
 ## Interfaz
 
 Todo el texto va en MAYÚSCULAS por CSS. En reposo: pregunta grande, campo con foco y tarjetas.
-Cada respuesta es un libro de 5 a 7 páginas: título, texto, imagen lateral, navegación, quiz y
+Cada respuesta es un libro de 5 a 8 páginas: título, texto, imagen lateral, navegación, quiz y
 temas para seguir. No hay respuestas de una sola frase.
 
 Al enviar una pregunta, aparece el título del libro y la primera página se prepara. El texto de
