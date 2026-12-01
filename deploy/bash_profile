@@ -1,0 +1,4 @@
+# Arranque del tótem en la consola: autologin en tty1 -> startx -> kiosco.
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    exec startx -- :0 vt1
+fi

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASISTENTE — TÓTEM</title>
+<style>
+  :root{
+    --bg:#FFF8EB; --surface:#FFFFFF; --text:#292344; --muted:#6E6890;
+    --accent:#6441C8; --accent-2:#FFB548; --ok:#24734C; --err:#B53345;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font-family:"DejaVu Sans",sans-serif;
+       text-transform:uppercase;height:100vh;overflow:hidden;
+       display:grid;grid-template-rows:auto 1fr auto}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:26px 56px 0}
+  .brand{font-size:15px;font-weight:700;letter-spacing:3px;color:var(--muted)}
+  .dots{display:flex;gap:10px}
+  .dots i{width:12px;height:12px;border-radius:50%;background:#d9d3ee;display:block}
+  .dots i.on{background:var(--accent);transform:scale(1.15)}
+  main{display:grid;place-items:center;padding:22px 56px}
+  .card{width:min(1240px,100%);background:var(--surface);border-radius:34px;
+        border:3px solid #e3ddf3;box-shadow:0 24px 70px rgba(41,35,68,.10);
+        padding:36px 54px 32px;min-height:520px;display:flex;flex-direction:column}
+  .step{display:none;flex:1;flex-direction:column;justify-content:center;gap:18px}
+  .step.on{display:flex}
+  .kicker{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+  h1{font-size:48px;line-height:1.06;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  h2{font-size:24px;letter-spacing:1px;color:var(--muted)}
+  .name{width:100%;border:0;border-bottom:5px solid #d9d3ee;background:transparent;
+        font:inherit;font-size:56px;font-weight:700;color:var(--text);padding:8px 4px;
+        letter-spacing:1px;outline:0}
+  .name:focus{border-color:var(--accent)}
+  .name::placeholder{color:#c9c3dd}
+  .agerow{display:flex;align-items:center;justify-content:space-between;gap:30px;margin-top:8px}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{width:66px;height:66px;border-radius:20px;border:3px solid #d9d3ee;
+                  background:var(--surface);color:var(--accent);font:inherit;font-size:34px;
+                  font-weight:700;cursor:pointer;line-height:1}
+  .stepper button:hover{border-color:var(--accent)}
+  .stepper input{width:110px;text-align:center;border:0;background:transparent;font:inherit;
+                 font-size:54px;font-weight:700;color:var(--text);outline:0}
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .chips{display:flex;flex-wrap:wrap;gap:12px}
+  .chip{border:3px solid #d9d3ee;background:var(--surface);border-radius:999px;
+        padding:13px 24px;font:inherit;font-size:21px;font-weight:700;cursor:pointer;
+        color:var(--text);letter-spacing:.5px}
+  .chip:hover{border-color:var(--accent)}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .addrow{display:flex;gap:12px;margin-top:6px}
+  .addrow input{flex:1;border:3px solid #d9d3ee;border-radius:16px;background:var(--surface);
+                font:inherit;font-size:20px;font-weight:700;padding:12px 18px;outline:0;color:var(--text)}
+  .addrow input:focus{border-color:var(--accent)}
+  .addrow button{border:0;border-radius:16px;background:var(--accent);color:#fff;font:inherit;
+                 font-size:18px;font-weight:700;padding:0 26px;cursor:pointer}
+  .hint{font-size:15px;color:var(--muted);letter-spacing:.5px}
+  .skip{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;font-weight:700;
+        text-decoration:underline;cursor:pointer;align-self:flex-start;padding:2px 0;letter-spacing:.5px}
+  .tabs{display:flex;gap:12px}
+  .tab{border:3px solid #d9d3ee;background:var(--surface);border-radius:999px;padding:12px 24px;
+       font:inherit;font-size:18px;font-weight:700;cursor:pointer;color:var(--text)}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .avatarPane{display:none;gap:28px;align-items:flex-start;margin-top:6px}
+  .avatarPane.on{display:flex}
+  .camCol{width:420px;display:flex;flex-direction:column;gap:14px}
+  .camwrap{position:relative;width:420px;height:300px;border-radius:26px;overflow:hidden;
+           border:4px solid #d9d3ee;background:#f3effa;display:grid;place-items:center}
+  .camwrap video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+  .camwrap img{width:100%;height:100%;object-fit:cover;display:none}
+  .camwrap.live video{display:block}
+  .camwrap.shot img{display:block}
+  .camph{display:grid;place-items:center;gap:14px;color:var(--muted);font-weight:700;
+         font-size:16px;text-align:center;padding:20px}
+  .camwrap.live .camph,.camwrap.shot .camph{display:none}
+  .camph button{border:0;border-radius:16px;background:var(--accent);color:#fff;font:inherit;
+                font-size:17px;font-weight:700;padding:14px 22px;cursor:pointer}
+  .camactions{display:flex;gap:12px}
+  .camactions button{border:3px solid var(--accent);background:transparent;color:var(--accent);
+                     border-radius:14px;font:inherit;font-size:16px;font-weight:700;
+                     padding:11px 18px;cursor:pointer;display:none}
+  .camactions button.on{display:block}
+  .camactions .primary{background:var(--accent);color:#fff}
+  .avatarNote{font-size:14px;color:var(--muted);line-height:1.35}
+  .camSide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding-left:20px}
+  .camSide p{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-align:center;max-width:260px}
+  .bigAvatar{width:220px;height:220px;border-radius:50%;border:5px dashed #d9d3ee;background:#faf8ff;
+             display:grid;place-items:center;overflow:hidden;color:#c9c3dd;font-size:76px;font-weight:700}
+  .bigAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .iconGrid{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .iconCard{background:var(--surface);border:3px solid #d9d3ee;border-radius:22px;
+            padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
+            cursor:pointer;font:inherit;color:var(--text)}
+  .iconCard:hover{border-color:var(--accent)}
+  .iconCard.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+                box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 16%,transparent)}
+  .iconCard img{width:86px;height:86px;display:block}
+  .iconCard span{font-size:14px;font-weight:700;letter-spacing:.5px}
+  footer{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 56px 24px}
+  .nav{border:0;border-radius:18px;font:inherit;font-size:19px;font-weight:700;
+       padding:17px 34px;cursor:pointer;letter-spacing:.5px}
+  #back{background:var(--surface);color:var(--text);border:3px solid #d9d3ee}
+  #back:hover{border-color:var(--accent)}
+  #next{background:var(--accent);color:#fff;min-width:250px}
+  #next:disabled{opacity:.55;cursor:default}
+  #msg{flex:1;text-align:center;font-size:16px;font-weight:700;color:var(--err);letter-spacing:.5px}
+  .hidden{display:none!important}
+  .setupclose{width:52px;height:52px;border-radius:50%;border:3px solid #d9d3ee;background:transparent;
+              color:var(--text);font:inherit;font-size:30px;line-height:1;cursor:pointer;flex:none}
+  .setupclose:hover{border-color:var(--accent);color:var(--accent)}
+  body.locked .top,body.locked main,body.locked footer,body.locked .setupclose{visibility:hidden}
+  .gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:28px}
+  .gate.hidden{display:none}
+  .gatecard{width:min(720px,100%);background:var(--surface);border:3px solid #e3ddf3;
+            border-radius:30px;padding:38px 46px;box-shadow:0 28px 80px rgba(41,35,68,.18);
+            display:grid;gap:16px;justify-items:center;text-align:center}
+  .gatecard h1{font-size:44px}
+  .gatesub{font-size:16px;font-weight:700;color:var(--muted);line-height:1.4;max-width:540px}
+  .gateform{display:grid;gap:12px;width:min(430px,100%);justify-items:center}
+  .gateform input{width:100%;text-align:center;font:inherit;font-size:32px;font-weight:700;
+                  letter-spacing:7px;border:3px solid #d9d3ee;border-radius:16px;padding:11px 14px;
+                  outline:0;background:var(--surface);color:var(--text);text-transform:none}
+  .gateform input:focus{border-color:var(--accent)}
+  .gateform button{border:0;border-radius:16px;background:var(--accent);color:#fff;
+                   font:inherit;font-size:18px;font-weight:700;padding:14px 28px;cursor:pointer;
+                   letter-spacing:.5px;width:100%}
+  .gateform .gatesecondary{background:transparent;color:var(--muted);border:3px solid #d9d3ee;
+                           font-size:14px;padding:10px 18px;width:auto}
+  .gatesecondary{border:3px solid #d9d3ee;background:transparent;color:var(--muted);
+                 border-radius:14px;font:inherit;font-size:14px;font-weight:700;
+                 padding:10px 20px;cursor:pointer;letter-spacing:.5px}
+  #gateerr{min-height:22px;font-size:14px;font-weight:700;color:var(--err);letter-spacing:.4px}
+  .dots .dot{width:14px;height:14px;border-radius:50%;border:0;background:#d9d3ee;padding:0;cursor:pointer}
+  .dots .dot.on{background:var(--accent);transform:scale(1.15)}
+  .connGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;align-content:start}
+  .connRow{border:2px solid #e3ddf3;border-radius:16px;padding:12px 14px;display:flex;
+           flex-direction:column;gap:7px;min-width:0}
+  .connRow.wide{grid-column:1/-1}
+  .connRow label{font-size:13px;font-weight:700;letter-spacing:1.2px;color:var(--muted)}
+  .connRow input,.connRow select{border:2px solid #d9d3ee;border-radius:11px;background:var(--surface);
+                                 color:var(--text);font:inherit;font-size:16px;font-weight:700;
+                                 padding:9px 12px;outline:0;min-width:0;text-transform:none}
+  .connRow input:focus,.connRow select:focus{border-color:var(--accent)}
+  .keyState{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.5px}
+  .keyState.ok{color:var(--ok)}
+  .keyState.missing{color:var(--err)}
+  .voicerow{display:flex;gap:8px}
+  .voicerow select{flex:1}
+  .voicerow button{border:2px solid var(--accent);background:transparent;color:var(--accent);
+                   border-radius:11px;font:inherit;font-size:12px;font-weight:700;padding:9px 12px;
+                   cursor:pointer;white-space:nowrap}
+  .palettes{display:flex;gap:8px;flex-wrap:wrap}
+  .paletteBtn{border:4px solid transparent;border-radius:12px;padding:9px 10px;font:inherit;
+              font-size:10px;font-weight:700;letter-spacing:.4px;cursor:pointer;min-width:78px}
+  .paletteBtn.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+  .coderow{display:flex;gap:8px}
+  .coderow input{flex:1;text-align:center;letter-spacing:5px}
+  .connHint{font-size:12px;font-weight:700;color:var(--muted);line-height:1.3}
+  @media (max-height:820px){
+    .top{padding:14px 40px 0}
+    main{padding:10px 40px}
+    .card{min-height:0;padding:22px 40px;border-radius:26px}
+    .step{gap:12px}
+    .kicker{font-size:13px}
+    h1{font-size:34px}
+    h2{font-size:20px}
+    .name{font-size:40px;padding:4px 2px}
+    .agerow{margin-top:0}
+    .stepper button{width:52px;height:52px;border-radius:16px;font-size:28px}
+    .stepper input{font-size:42px;width:86px}
+    .chip{padding:9px 18px;font-size:17px}
+    .addrow input{font-size:17px;padding:9px 14px}
+    .addrow button{font-size:16px;padding:0 20px}
+    .hint{font-size:13px}
+    .skip{font-size:13px}
+    .tabs{gap:10px}
+    .tab{padding:8px 18px;font-size:16px}
+    .camCol{width:330px;gap:9px}
+    .camwrap{width:330px;height:228px;border-radius:20px}
+    .camSide{padding-left:8px;gap:10px}
+    .camSide p{font-size:12px;max-width:200px}
+    .bigAvatar{width:190px;height:190px;font-size:64px}
+    .avatarNote{font-size:11px;line-height:1.25}
+    .camactions button{padding:8px 14px;font-size:14px}
+    .iconGrid{gap:8px}
+    .iconCard{padding:8px 6px 7px;border-radius:16px;gap:3px}
+    .iconCard img{width:58px;height:58px}
+    .iconCard span{font-size:12px}
+    footer{padding:0 40px 16px}
+    .nav{padding:12px 26px;font-size:17px;border-radius:14px}
+    #next{min-width:210px}
+    #msg{font-size:14px}
+    .gatecard{padding:26px 34px;gap:12px}
+    .gatecard h1{font-size:34px}
+    .gatesub{font-size:14px}
+    .gateform input{font-size:26px;padding:9px 12px}
+    .connGrid{gap:10px 12px}
+    .connRow{padding:9px 11px;gap:5px}
+    .connRow input,.connRow select{font-size:14px;padding:7px 9px}
+    .connRow label{font-size:11px}
+    .paletteBtn{font-size:9px;padding:7px;min-width:66px}
+  }
+</style>
+</head>
+<body class="locked">
+<div id="gate" class="gate">
+  <div class="gatecard">
+    <p class="kicker">CONFIGURACIÓN DEL TÓTEM</p>
+    <h1 id="gatetitle">CÓDIGO DE PADRES</h1>
+    <p id="gatesub" class="gatesub">INGRESÁ EL CÓDIGO PARA CAMBIAR LA CONFIGURACIÓN.</p>
+    <div id="gateLogin" class="gateform hidden">
+      <input id="gatecode" type="password" inputmode="numeric" maxlength="8" autocomplete="off"
+             placeholder="CÓDIGO" aria-label="Código de padres">
+      <button id="gateenter" type="button">ENTRAR</button>
+    </div>
+    <div id="gateCreate" class="gateform hidden">
+      <input id="gatecode1" type="password" inputmode="numeric" maxlength="8" autocomplete="off"
+             placeholder="CÓDIGO" aria-label="Código nuevo">
+      <input id="gatecode2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"
+             placeholder="REPETILO" aria-label="Repetir código">
+      <button id="gatecreate" type="button">CREAR CÓDIGO</button>
+    </div>
+    <p id="gateerr"></p>
+    <button id="gateback" class="gatesecondary hidden" type="button">VOLVER A LA PANTALLA</button>
+  </div>
+</div>
+<header class="top">
+  <div class="brand">ASISTENTE DEL TÓTEM</div>
+  <div class="dots" id="dots">
+    <button class="dot on" data-step="1" aria-label="Perfil"></button>
+    <button class="dot" data-step="2" aria-label="Gustos"></button>
+    <button class="dot" data-step="3" aria-label="Avatar"></button>
+    <button class="dot" data-step="4" aria-label="Conexión y voz"></button>
+  </div>
+  <button id="setupclose" class="setupclose" type="button" aria-label="Cerrar configuración">×</button>
+</header>
+<main>
+  <section class="card">
+    <div class="step on" data-step="1">
+      <p class="kicker">PRIMERO, LO IMPORTANTE</p>
+      <h1>¿CÓMO SE <span>LLAMA</span>?</h1>
+      <input id="name" class="name" maxlength="24" autocomplete="off" spellcheck="false"
+             placeholder="ESCRIBÍ SU NOMBRE" aria-label="Nombre">
+      <div class="agerow">
+        <h2>¿CUÁNTOS AÑOS TIENE?</h2>
+        <div class="stepper">
+          <button id="ageminus" type="button" aria-label="Menos un año">−</button>
+          <input id="age" type="number" min="3" max="12" value="6" aria-label="Edad">
+          <button id="ageplus" type="button" aria-label="Más un año">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" data-step="2">
+      <p class="kicker">PARA QUE LA AVENTURA SEA SUYA</p>
+      <h1>¿DE QUÉ LE GUSTA <span>JUGAR</span>?</h1>
+      <div class="chips" id="chips"></div>
+      <div class="addrow">
+        <input id="custom" maxlength="30" placeholder="OTRA COSA QUE LE GUSTE"
+               autocomplete="off" aria-label="Otro gusto">
+        <button id="addbtn" type="button">AGREGAR</button>
+      </div>
+      <p class="hint">ELEGÍ HASTA 6. ESTO DECIDE EL TEMA DE LA AVENTURA.</p>
+      <button class="skip" id="skip2" type="button">SALTAR POR AHORA</button>
+    </div>
+
+    <div class="step" data-step="3">
+      <p class="kicker">SU CARA EN LA PANTALLA</p>
+      <h1>¿QUIÉN LA <span>ACOMPAÑA</span>?</h1>
+      <div class="tabs">
+        <button class="tab on" data-tab="cam" type="button">SACAR UNA FOTO</button>
+        <button class="tab" data-tab="icons" type="button">ELEGIR UN ANIMAL</button>
+      </div>
+
+      <div class="avatarPane on" id="paneCam">
+        <div class="camCol">
+          <div class="camwrap" id="camwrap">
+            <video id="cam" autoplay playsinline muted></video>
+            <img id="shot" alt="Foto elegida">
+            <div class="camph" id="camph">
+              <span id="camText">LA CÁMARA SE ACTIVA CUANDO LA NECESITES.</span>
+              <button id="camstart" type="button">ACTIVAR CÁMARA</button>
+            </div>
+          </div>
+          <div class="camactions">
+            <button id="shoot" class="primary" type="button">SACAR FOTO</button>
+            <button id="retry" type="button">REPETIR</button>
+          </div>
+          <p class="avatarNote">LA FOTO QUEDA SOLO EN ESTA COMPUTADORA. NO SE SUBE A NINGÚN LADO.</p>
+        </div>
+        <div class="camSide">
+          <div class="bigAvatar" id="bigAvatar"><span>?</span></div>
+          <p>ASÍ SE VA A VER EN LA PANTALLA.</p>
+        </div>
+      </div>
+
+      <div class="avatarPane" id="paneIcons">
+        <div class="iconGrid" id="iconGrid"></div>
+      </div>
+      <button class="skip" id="skipavatar" type="button">SEGUIR SIN AVATAR</button>
+    </div>
+
+    <div class="step" data-step="4">
+      <p class="kicker">CONEXIÓN Y VOZ</p>
+      <h1>EL <span>CEREBRO</span> Y LA VOZ</h1>
+      <div class="connGrid">
+        <div class="connRow">
+          <label for="deepseekKey">CLAVE DE DEEPSEEK</label>
+          <span id="deepseekState" class="keyState"></span>
+          <input id="deepseekKey" type="password" autocomplete="off" spellcheck="false"
+                 placeholder="DEJAR VACÍO PARA NO CAMBIAR">
+          <span class="connHint">SIN ESTA CLAVE EL TÓTEM NO PUEDE PENSAR RESPUESTAS.</span>
+        </div>
+        <div class="connRow">
+          <label for="fishKey">CLAVE DE FISH AUDIO</label>
+          <span id="fishState" class="keyState"></span>
+          <input id="fishKey" type="password" autocomplete="off" spellcheck="false"
+                 placeholder="DEJAR VACÍO PARA NO CAMBIAR">
+          <span class="connHint">VOZ Y MICRÓFONO. SI YA HAY UNA CONFIGURADA, DEJALA VACÍA.</span>
+        </div>
+        <div class="connRow">
+          <label>VOZ</label>
+          <div class="voicerow">
+            <select id="voiceSelect" aria-label="Voz del tótem"></select>
+            <button id="loadVoices" type="button">CARGAR VOCES</button>
+          </div>
+          <span id="voiceHint" class="connHint"></span>
+        </div>
+        <div class="connRow">
+          <label>PALETA</label>
+          <div id="palettes" class="palettes"></div>
+        </div>
+        <div class="connRow wide">
+          <label>CÓDIGO DE PADRES</label>
+          <div class="coderow">
+            <input id="newCode1" type="password" inputmode="numeric" maxlength="8" autocomplete="off"
+                   placeholder="CÓDIGO NUEVO">
+            <input id="newCode2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"
+                   placeholder="REPETIR">
+          </div>
+          <span class="connHint">DEJAR VACÍO PARA NO CAMBIARLO. SON 4 A 8 DÍGITOS.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <button class="nav hidden" id="back" type="button">ATRÁS</button>
+  <span id="msg"></span>
+  <button class="nav" id="next" type="button">SEGUIR</button>
+</footer>
+
+<script src="/theme.js"></script>
+<script>
+const PRESETS = ['DINOSAURIOS','GUERRERAS K-POP','ANIMALES','ESPACIO','SIRENAS','FÚTBOL','ARTE','MISTERIOS'];
+let step = 1;
+let interests = [];
+let iconChoice = null;
+let photoBlob = null;
+let camStream = null;
+let camStarting = false;
+let existingAvatar = null;
+let parentToken = null;
+let parentConfigured = false;
+let profileComplete = false;
+let settings = null;
+let voices = [];
+let currentVoice = '';
+let selectedPalette = 'fiesta-cosmica';
+let gateBusy = false;
+
+const PALETTE_NAMES = {
+  'fiesta-cosmica':'FIESTA CÓSMICA',
+  'expedicion-selva':'EXPEDICIÓN SELVA',
+  'submarino-electrico':'SUBMARINO',
+  'taller-de-frutillas':'FRUTILLAS',
+  'sol-de-aventura':'SOL DE AVENTURA'
+};
+
+const $ = id => document.getElementById(id);
+const nameEl = $('name'), ageEl = $('age'), msg = $('msg');
+
+function setMsg(text){ msg.textContent = text || ''; }
+function setBigAvatar(src){
+  const el = $('bigAvatar');
+  if(src) el.innerHTML = '<img src="' + src + '" alt="">';
+  else el.innerHTML = '<span>?</span>';
+}
+function paletteFromConfig(cfg){ if(cfg && cfg.palette) applyPalette(cfg.palette); }
+
+function renderDots(){
+  document.querySelectorAll('#dots .dot').forEach((d,i)=>d.classList.toggle('on', i < step));
+}
+function showStep(n){
+  step = n;
+  document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on', +s.dataset.step === n));
+  renderDots();
+  $('back').classList.toggle('hidden', n === 1);
+  $('next').textContent = n === 4 ? 'GUARDAR TODO' : 'SEGUIR';
+  $('next').disabled = false;
+  setMsg('');
+  if(n === 4){
+    updateKeyStates();
+    renderPalettes();
+    if(settings && settings.fish_configured && !voices.length) loadVoices(true);
+  }
+  if(n === 2) $('custom').focus();
+  if(n === 1) nameEl.focus();
+}
+function validateStep1(){
+  const name = nameEl.value.trim();
+  if(name.length < 2){ setMsg('ESCRIBÍ EL NOMBRE PARA SEGUIR.'); nameEl.focus(); return false; }
+  const age = parseInt(ageEl.value, 10);
+  if(!(age >= 3 && age <= 12)){ setMsg('LA EDAD TIENE QUE ESTAR ENTRE 3 Y 12.'); ageEl.focus(); return false; }
+  return true;
+}
+function validateStep2(){ return true; }
+
+function renderChips(){
+  const box = $('chips');
+  box.innerHTML = '';
+  PRESETS.forEach(label=>{
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label;
+    b.dataset.value = label;
+    b.classList.toggle('sel', interests.some(x=>x.toLowerCase() === label.toLowerCase()));
+    b.addEventListener('click', ()=>toggleInterest(label));
+    box.appendChild(b);
+  });
+}
+function toggleInterest(value){
+  const i = interests.findIndex(x=>x.toLowerCase() === value.toLowerCase());
+  if(i >= 0) interests.splice(i,1);
+  else {
+    if(interests.length >= 6){ setMsg('HASTA 6 GUSTOS. SACÁ UNO PARA AGREGAR OTRO.'); return; }
+    interests.push(value);
+  }
+  setMsg('');
+  renderChips();
+}
+function addCustom(){
+  const value = $('custom').value.trim();
+  if(!value) return;
+  if(interests.length >= 6){ setMsg('HASTA 6 GUSTOS. SACÁ UNO PARA AGREGAR OTRO.'); return; }
+  if(!interests.some(x=>x.toLowerCase() === value.toLowerCase())) interests.push(value);
+  $('custom').value = '';
+  setMsg('');
+  renderChips();
+}
+
+function stopCam(){
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
+  $('camwrap').classList.remove('live');
+  $('shoot').classList.remove('on');
+}
+async function startCam(){
+  if(camStream || camStarting) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camFail('ESTA COMPUTADORA NO TIENE CÁMARA DISPONIBLE.'); return;
+  }
+  setMsg('');
+  camStarting = true;
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user', width:{ideal:1280}, height:{ideal:720}}, audio:false
+    });
+    const video = $('cam');
+    video.srcObject = camStream;
+    await video.play();
+    $('camwrap').classList.remove('shot');
+    $('camwrap').classList.add('live');
+    $('shoot').classList.add('on');
+    $('retry').classList.remove('on');
+  }catch(e){
+    camFail('NO PUDE USAR LA CÁMARA. ELEGÍ UN ANIMAL.');
+  }finally{
+    camStarting = false;
+  }
+}
+function camFail(text){
+  stopCam();
+  $('camText').textContent = text;
+  $('camstart').textContent = 'REINTENTAR';
+  $('camstart').style.display = 'inline-block';
+  setTab('icons');
+}
+function takeShot(){
+  const video = $('cam');
+  const w = video.videoWidth || 1280, h = video.videoHeight || 720;
+  const side = Math.min(w,h);
+  const sx = (w - side) / 2, sy = (h - side) / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(512, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, sx, sy, side, side, 0, 0, 512, 512);
+  canvas.toBlob(blob=>{
+    if(!blob) return;
+    photoBlob = blob;
+    const img = $('shot');
+    img.src = URL.createObjectURL(blob);
+    setBigAvatar(img.src);
+    $('camwrap').classList.remove('live');
+    $('camwrap').classList.add('shot');
+    $('shoot').classList.remove('on');
+    $('retry').classList.add('on');
+    iconChoice = null;
+    document.querySelectorAll('.iconCard').forEach(c=>c.classList.remove('sel'));
+    stopCam();
+    setMsg('');
+  }, 'image/jpeg', 0.88);
+}
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab === name));
+  $('paneCam').classList.toggle('on', name === 'cam');
+  $('paneIcons').classList.toggle('on', name === 'icons');
+  if(name === 'icons'){ stopCam(); }
+}
+function chooseIcon(id){
+  iconChoice = id;
+  photoBlob = null;
+  $('shot').src = '';
+  $('camwrap').classList.remove('shot','live');
+  $('retry').classList.remove('on');
+  setBigAvatar('/icons/' + id + '.svg');
+  document.querySelectorAll('.iconCard').forEach(c=>c.classList.toggle('sel', c.dataset.id === id));
+  setTab('icons');
+  setMsg('');
+}
+async function loadIcons(){
+  try{
+    const d = await (await fetch('/api/avatars')).json();
+    const grid = $('iconGrid');
+    grid.innerHTML = '';
+    (d.icons || []).forEach(icon=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'iconCard'; b.dataset.id = icon.id;
+      b.innerHTML = `<img src="${icon.url}" alt=""><span>${icon.label}</span>`;
+      b.addEventListener('click', ()=>chooseIcon(icon.id));
+      grid.appendChild(b);
+    });
+  }catch(e){}
+}
+
+function authHeaders(extra){
+  return Object.assign({'X-Parent-Token': parentToken || ''}, extra || {});
+}
+function gateError(text){ $('gateerr').textContent = text || ''; }
+function showGate(error){
+  document.body.classList.add('locked');
+  $('gate').classList.remove('hidden');
+  $('gateerr').textContent = error || '';
+  $('gateback').classList.toggle('hidden', !profileComplete);
+  if(parentConfigured){
+    $('gateLogin').classList.remove('hidden');
+    $('gateCreate').classList.add('hidden');
+    $('gatetitle').textContent = 'CÓDIGO DE PADRES';
+    $('gatesub').textContent = 'INGRESÁ EL CÓDIGO PARA CAMBIAR LA CONFIGURACIÓN.';
+    $('gatecode').value = '';
+    setTimeout(()=>$('gatecode').focus(), 60);
+  } else {
+    $('gateLogin').classList.add('hidden');
+    $('gateCreate').classList.remove('hidden');
+    $('gatetitle').textContent = 'CREÁ UN CÓDIGO DE PADRES';
+    $('gatesub').textContent = 'CREÁ UN CÓDIGO DE 4 A 8 DÍGITOS PARA ENTRAR A LA CONFIGURACIÓN.';
+    $('gatecode1').value = '';
+    $('gatecode2').value = '';
+    setTimeout(()=>$('gatecode1').focus(), 60);
+  }
+}
+function hideGate(){
+  document.body.classList.remove('locked');
+  $('gate').classList.add('hidden');
+}
+function handle401(){
+  parentToken = null;
+  settings = null;
+  showGate('LA SESIÓN VENCIÓ. VOLVÉ A ENTRAR.');
+}
+async function gatePost(url, body){
+  if(gateBusy) return;
+  gateBusy = true;
+  gateError('');
+  try{
+    const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+                                body:JSON.stringify(body)});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok || !d.token){ gateError(d.error || 'NO PUDE ENTRAR.'); return; }
+    parentToken = d.token;
+    parentConfigured = true;
+    hideGate();
+    await loadProfileAndSettings();
+  }catch(e){
+    gateError('NO PUDE ENTRAR.');
+  }finally{
+    gateBusy = false;
+  }
+}
+async function createParentCode(){
+  const a = $('gatecode1').value.trim();
+  const b = $('gatecode2').value.trim();
+  if(!/^\d{4,8}$/.test(a)){ gateError('EL CÓDIGO TIENE QUE TENER 4 A 8 DÍGITOS.'); return; }
+  if(a !== b){ gateError('LOS CÓDIGOS NO COINCIDEN.'); return; }
+  await gatePost('/api/parent/code', {code:a});
+}
+async function loginParent(){
+  const code = $('gatecode').value.trim();
+  if(!code){ gateError('ESCRIBÍ EL CÓDIGO.'); return; }
+  await gatePost('/api/parent/login', {code:code});
+}
+function updateKeyStates(){
+  const ds = $('deepseekState'), fs = $('fishState');
+  if(!settings){
+    ds.textContent = ''; fs.textContent = '';
+    return;
+  }
+  ds.textContent = settings.deepseek_configured ? 'YA CONFIGURADA.' : 'FALTA CONFIGURAR.';
+  ds.className = 'keyState ' + (settings.deepseek_configured ? 'ok' : 'missing');
+  fs.textContent = settings.fish_configured ? 'YA CONFIGURADA.' : 'OPCIONAL: SIN ELLA NO HAY VOZ.';
+  fs.className = 'keyState ' + (settings.fish_configured ? 'ok' : 'missing');
+  $('voiceHint').textContent = settings.fish_configured
+    ? 'ELEGÍ LA VOZ QUE VA A HABLAR.'
+    : 'PRIMERO CONFIGURÁ LA CLAVE DE FISH AUDIO.';
+}
+function renderPalettes(){
+  const box = $('palettes');
+  if(!box) return;
+  box.innerHTML = '';
+  Object.entries(PALETTES).forEach(([id, p])=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'paletteBtn' + (selectedPalette === id ? ' sel' : '');
+    b.style.background = p.bg;
+    b.style.color = p.text;
+    b.style.borderColor = selectedPalette === id ? p.accent : 'transparent';
+    b.textContent = PALETTE_NAMES[id] || id;
+    b.addEventListener('click', ()=>{
+      selectedPalette = id;
+      applyPalette(id);
+      renderPalettes();
+    });
+    box.appendChild(b);
+  });
+}
+function renderVoices(){
+  const sel = $('voiceSelect');
+  sel.innerHTML = '';
+  if(!voices.length){
+    const o = document.createElement('option');
+    o.value = ''; o.textContent = 'SIN VOCES CARGADAS';
+    sel.appendChild(o);
+    return;
+  }
+  voices.forEach(v=>{
+    const o = document.createElement('option');
+    o.value = v.name; o.textContent = v.name;
+    sel.appendChild(o);
+  });
+  if(currentVoice && !voices.some(v=>v.name === currentVoice)){
+    const o = document.createElement('option');
+    o.value = currentVoice; o.textContent = currentVoice + ' (ACTUAL)';
+    sel.appendChild(o);
+  }
+  if(!currentVoice) currentVoice = voices[0].name;
+  sel.value = currentVoice;
+}
+async function saveSettings(silent){
+  const sel = $('voiceSelect');
+  if(sel && sel.value) currentVoice = sel.value;
+  const body = {palette:selectedPalette};
+  if(currentVoice) body.voice_name = currentVoice;
+  const dk = $('deepseekKey').value.trim();
+  const fk = $('fishKey').value.trim();
+  if(dk) body.deepseek_key = dk;
+  if(fk) body.fish_key = fk;
+  const r = await fetch('/api/settings', {method:'POST',
+    headers:authHeaders({'Content-Type':'application/json'}), body:JSON.stringify(body)});
+  const d = await r.json().catch(()=>({}));
+  if(r.status === 401){ handle401(); throw new Error('401'); }
+  if(!r.ok) throw new Error(d.error || 'ajustes');
+  settings = d;
+  selectedPalette = d.palette || selectedPalette;
+  currentVoice = d.voice_name || currentVoice;
+  $('deepseekKey').value = '';
+  $('fishKey').value = '';
+  applyPalette(selectedPalette);
+  updateKeyStates();
+  renderPalettes();
+  if(!silent) setMsg('CONEXIÓN GUARDADA.');
+  return d;
+}
+async function loadVoices(auto){
+  if(!settings) return;
+  const btn = $('loadVoices');
+  btn.disabled = true;
+  $('voiceHint').textContent = 'CARGANDO VOCES…';
+  try{
+    if($('fishKey').value.trim()) await saveSettings(true);
+    if(!settings.fish_configured){
+      $('voiceHint').textContent = 'PRIMERO CONFIGURÁ LA CLAVE DE FISH AUDIO.';
+      return;
+    }
+    const r = await fetch('/api/voices', {headers:authHeaders()});
+    const d = await r.json().catch(()=>({}));
+    if(r.status === 401){ handle401(); return; }
+    if(!r.ok){
+      $('voiceHint').textContent = (d.error || 'NO PUDE CARGAR LAS VOCES.').toUpperCase();
+      return;
+    }
+    voices = d.voices || [];
+    renderVoices();
+    $('voiceHint').textContent = voices.length
+      ? 'ELEGÍ LA VOZ QUE VA A HABLAR.'
+      : 'LA CUENTA DE FISH NO TIENE VOCES.';
+  }catch(e){
+    $('voiceHint').textContent = 'NO PUDE CARGAR LAS VOCES.';
+  }finally{
+    btn.disabled = false;
+  }
+}
+function applyProfile(p){
+  if(p.name) nameEl.value = p.name;
+  if(p.age) ageEl.value = p.age;
+  interests = Array.isArray(p.interests) ? p.interests.slice() : [];
+  renderChips();
+  if(!p.avatar_url) return;
+  existingAvatar = p.avatar_url;
+  if(p.avatar_url.startsWith('/icons/')){
+    const id = p.avatar_url.split('/').pop().replace('.svg','');
+    chooseIcon(id);
+  } else if(p.avatar_url.startsWith('/avatar')){
+    $('shot').src = p.avatar_url + (p.avatar_url.includes('?') ? '&' : '?') + 'now=' + Date.now();
+    setBigAvatar($('shot').src);
+    $('camwrap').classList.add('shot');
+    $('retry').classList.add('on');
+  }
+}
+async function loadProfileAndSettings(){
+  try{
+    const pr = await (await fetch('/api/profile')).json();
+    const sr = await fetch('/api/settings', {headers:authHeaders()});
+    if(sr.status === 401){ handle401(); return; }
+    const se = await sr.json().catch(()=>({}));
+    if(!sr.ok) throw new Error(se.error || 'ajustes');
+    profileComplete = !!pr.complete;
+    applyProfile(pr);
+    settings = se;
+    selectedPalette = se.palette || selectedPalette;
+    applyPalette(selectedPalette);
+    currentVoice = se.voice_name || '';
+    renderPalettes();
+    updateKeyStates();
+    if(se.fish_configured) loadVoices(true);
+    showStep(1);
+  }catch(e){
+    if(String(e.message) === '401'){ handle401(); return; }
+    showStep(1);
+  }
+}
+
+async function finish(){
+  if(!validateStep1()){ showStep(1); return; }
+  if(!settings){ handle401(); return; }
+  if(!settings.deepseek_configured && !$('deepseekKey').value.trim()){
+    setMsg('FALTA LA CLAVE DE DEEPSEEK. SIN ELLA EL TÓTEM NO PUEDE RESPONDER.');
+    showStep(4);
+    return;
+  }
+  const c1 = $('newCode1').value.trim();
+  const c2 = $('newCode2').value.trim();
+  if(c1 || c2){
+    if(!/^\d{4,8}$/.test(c1)){ setMsg('EL CÓDIGO NUEVO TIENE QUE TENER 4 A 8 DÍGITOS.'); showStep(4); return; }
+    if(c1 !== c2){ setMsg('LOS CÓDIGOS NUEVOS NO COINCIDEN.'); showStep(4); return; }
+  }
+  $('next').disabled = true;
+  $('next').textContent = 'GUARDANDO…';
+  try{
+    if(photoBlob){
+      const fd = new FormData();
+      fd.append('photo', photoBlob, 'avatar.jpg');
+      const r = await fetch('/api/avatar/photo', {method:'POST', headers:authHeaders(), body:fd});
+      const d = await r.json().catch(()=>({}));
+      if(r.status === 401) throw new Error('401');
+      if(!r.ok) throw new Error(d.error || 'foto');
+    }
+    const body = {
+      name: nameEl.value.trim(),
+      age: parseInt(ageEl.value, 10),
+      interests
+    };
+    if(iconChoice) body.avatar_icon = iconChoice;
+    const r = await fetch('/api/profile', {
+      method:'POST', headers:authHeaders({'Content-Type':'application/json'}),
+      body:JSON.stringify(body)
+    });
+    const d = await r.json().catch(()=>({}));
+    if(r.status === 401) throw new Error('401');
+    if(!r.ok) throw new Error(d.error || 'perfil');
+    await saveSettings(true);
+    if(c1){
+      const cr = await fetch('/api/parent/code', {
+        method:'POST', headers:authHeaders({'Content-Type':'application/json'}),
+        body:JSON.stringify({code:c1})
+      });
+      const cd = await cr.json().catch(()=>({}));
+      if(cr.status === 401) throw new Error('401');
+      if(!cr.ok){ setMsg(cd.error || 'NO PUDE CAMBIAR EL CÓDIGO.'); showStep(4); return; }
+      parentToken = cd.token || parentToken;
+    }
+    location.href = '/';
+  }catch(e){
+    if(String(e.message) === '401'){ handle401(); return; }
+    setMsg('NO PUDE GUARDAR. PROBÁ DE NUEVO.');
+    $('next').disabled = false;
+    $('next').textContent = 'GUARDAR TODO';
+  }
+}
+
+$('next').addEventListener('click', ()=>{
+  if(step === 1){ if(validateStep1()) showStep(2); return; }
+  if(step === 2){ if(validateStep2()) showStep(3); return; }
+  if(step === 3){ showStep(4); return; }
+  finish();
+});
+$('back').addEventListener('click', ()=>{ if(step > 1) showStep(step - 1); });
+$('ageminus').addEventListener('click', ()=>{ ageEl.value = Math.max(3, (parseInt(ageEl.value,10)||6) - 1); });
+$('ageplus').addEventListener('click', ()=>{ ageEl.value = Math.min(12, (parseInt(ageEl.value,10)||6) + 1); });
+$('addbtn').addEventListener('click', addCustom);
+$('custom').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); addCustom(); } });
+$('skip2').addEventListener('click', ()=>showStep(3));
+$('skipavatar').addEventListener('click', ()=>{
+  photoBlob = null; iconChoice = null;
+  document.querySelectorAll('.iconCard').forEach(c=>c.classList.remove('sel'));
+  $('shot').src = ''; $('camwrap').classList.remove('shot','live');
+  setBigAvatar(null);
+  showStep(4);
+});
+$('camstart').addEventListener('click', startCam);
+$('shoot').addEventListener('click', takeShot);
+$('retry').addEventListener('click', ()=>{ $('camwrap').classList.remove('shot'); $('retry').classList.remove('on'); startCam(); });
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>{
+  if(t.dataset.tab === 'cam'){ setTab('cam'); startCam(); }
+  else setTab('icons');
+}));
+nameEl.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); if(validateStep1()) showStep(2); } });
+ageEl.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); if(validateStep1()) showStep(2); } });
+
+$('gateenter').addEventListener('click', loginParent);
+$('gatecreate').addEventListener('click', createParentCode);
+$('gateback').addEventListener('click', ()=>{ location.href = '/'; });
+$('setupclose').addEventListener('click', ()=>{ location.href = '/'; });
+$('gatecode').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); loginParent(); } });
+$('gatecode1').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); $('gatecode2').focus(); } });
+$('gatecode2').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); createParentCode(); } });
+document.querySelectorAll('#dots .dot').forEach(b=>{
+  b.addEventListener('click', ()=>{ if(parentToken) showStep(parseInt(b.dataset.step,10)); });
+});
+['gatecode','gatecode1','gatecode2','newCode1','newCode2'].forEach(id=>{
+  $(id).addEventListener('input', e=>{ e.target.value = e.target.value.replace(/\D/g,''); });
+});
+$('loadVoices').addEventListener('click', ()=>loadVoices(false));
+$('voiceSelect').addEventListener('change', ()=>{ currentVoice = $('voiceSelect').value; });
+
+(async function init(){
+  try{
+    const cfg = await (await fetch('/api/config')).json();
+    if(cfg.palette) selectedPalette = cfg.palette;
+    applyPalette(selectedPalette);
+  }catch(e){}
+  renderChips();
+  renderPalettes();
+  loadIcons();
+  try{
+    const st = await (await fetch('/api/parent/status')).json();
+    const pr = await (await fetch('/api/profile')).json();
+    parentConfigured = !!st.configured;
+    profileComplete = !!pr.complete;
+  }catch(e){}
+  showGate();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Configuración del tótem — ejemplo comentado.
+# El asistente de primer arranque escribe este archivo; también se puede editar a mano.
+# Ningún secreto vive acá: solo el nombre de la variable de entorno que lo contiene.
+
+child:
+  name: ""                    # nombre de la nena o el nene; el asistente /setup lo completa
+  age: 6
+  interests: []               # ["guerreras k-pop", "dinosaurios"] — el modelo los usa para la historia
+
+language: es-AR
+
+theme:
+  palette: fiesta-cosmica     # fiesta-cosmica | expedicion-selva | submarino-electrico
+                              # | taller-de-frutillas | sol-de-aventura
+  title: "Club Curioso"
+
+story:
+  frame: auto                 # auto: el modelo elige pelea, aventura, misterio o rescate según el tema
+  steps_per_chapter: 10       # cuántos ejercicios hasta vencer al villano / llegar a la meta
+  answer_sentences: 3         # largo máximo de la respuesta hablada
+
+brain:
+  provider: deepseek
+  model: deepseek-flash
+  api_key_env: DEEPSEEK_API_KEY
+
+tts:
+  engine: fish                # edge | openai | fish
+  model: s2.1-pro-free        # fish: s2.1-pro-free (gratis) | s2.1-pro (pago)
+  voice_name: ""              # se elige en el asistente, consultando las voces de la cuenta
+  voice_id: ""                # opcional: si se conoce el id, gana sobre el nombre
+  cache_phrases: true         # pre-renderiza saludos y frases fijas
+
+stt:
+  engine: fish                # fish | openai | whisper_local
+  model: transcribe-1         # fish: transcribe-1 | openai: gpt-4o-transcribe | whisper: base
+  language: es
+  max_seconds: 8
+  push_to_talk_key: altgr     # altgr | f2 | boton (solo en pantalla)
+
+images:
+  sources: [wikimedia, openverse]
+  max_width: 960
+  vision_gate: true           # deepseek mira la imagen antes de mostrarla
+  cache_dir: ~/.cache/totem/images
+
+kiosk:
+  resolution: 1600x900
+  browser: chromium
+  url: http://127.0.0.1:8090

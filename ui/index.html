@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>TÓTEM</title>
+<style>
+  :root{
+    --bg:#FFF8EB; --surface:#FFFFFF; --text:#292344; --muted:#6E6890;
+    --accent:#6441C8; --accent-2:#FFB548; --ok:#24734C; --err:#B53345;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font-family:"DejaVu Sans",sans-serif;
+       display:grid;grid-template-rows:1fr auto;height:100vh;overflow:hidden;
+       text-transform:uppercase}
+  main{padding:0 56px;display:grid;align-items:center;justify-items:center}
+  .idle{width:min(1150px,100%);display:grid;gap:36px}
+  h1{font-size:64px;line-height:1.05;letter-spacing:1px}
+  h1 span{color:var(--accent)}
+  .ask{display:flex;gap:16px;background:var(--surface);border:4px solid #d9d3ee;
+       border-radius:26px;padding:14px 14px 14px 28px}
+  .ask:focus-within{border-color:var(--accent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent)}
+  .ask input{flex:1;border:0;outline:0;background:transparent;font:inherit;
+             font-size:34px;font-weight:700;color:var(--text);padding:16px 0;letter-spacing:1px}
+  .ask input::placeholder{color:#b7b1d0}
+  .ask button{width:78px;height:78px;border-radius:20px;border:0;background:var(--accent);
+              color:#fff;font-size:32px;cursor:pointer}
+  .chips{display:flex;gap:14px;flex-wrap:wrap}
+  .chip{border:3px solid #d9d3ee;background:var(--surface);border-radius:999px;
+        padding:14px 26px;font:inherit;font-size:22px;font-weight:700;cursor:pointer;
+        color:var(--text);letter-spacing:.5px}
+  .chip:hover{border-color:var(--accent)}
+  .answer{display:none;width:min(1350px,100%);gap:44px;grid-template-columns:minmax(0,1fr);align-items:center}
+  .answer.withimg{grid-template-columns:1.6fr 1fr}
+  .answer h2{font-size:44px;line-height:1.12;margin-bottom:26px;color:var(--muted);font-weight:700}
+  .answer p{font-size:46px;line-height:1.35;font-weight:700}
+  .thinking{display:none;align-items:center;gap:13px;min-height:66px}
+  .answer.waiting .thinking{display:flex}
+  .answer.waiting #ap{display:none}
+  .thinking i{width:17px;height:17px;border-radius:50%;background:var(--accent);display:block;
+              animation:think 1s infinite ease-in-out}
+  .thinking i:nth-child(2){animation-delay:.15s}
+  .thinking i:nth-child(3){animation-delay:.3s}
+  .thinking span{margin-left:8px;font-size:19px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+  @keyframes think{0%,80%,100%{transform:translateY(0);opacity:.3}40%{transform:translateY(-11px);opacity:1}}
+  .blocked p{color:var(--err)}
+  .gallery{display:none;gap:16px;grid-template-columns:1fr 1fr;align-content:start}
+  .gallery.show{display:grid}
+  .gallery figure{background:var(--surface);border:3px solid #d9d3ee;border-radius:20px;padding:10px;margin:0}
+  .gallery img{width:100%;border-radius:12px;display:block;aspect-ratio:4/3;object-fit:cover;cursor:zoom-in}
+  .gallery figcaption{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.2}
+  .more{margin-top:14px;border:3px solid var(--accent);background:transparent;color:var(--accent);
+        border-radius:999px;padding:10px 18px;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  .nomore{display:none;margin-top:14px;font-size:15px;font-weight:700;color:var(--muted)}
+  #zoom{position:fixed;inset:0;z-index:50;display:none;place-items:center;align-content:center;
+        background:rgba(12,9,24,.93);cursor:zoom-out;padding:22px}
+  #zoom.on{display:grid}
+  #zoom img{max-width:94vw;max-height:86vh;width:auto;height:auto;border-radius:10px;
+            background:#fff;cursor:zoom-out;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  #zoom .zcap{color:#d9d3ee;font-size:15px;line-height:1.3;margin-top:12px;text-align:center;
+              max-width:90vw;letter-spacing:.3px}
+  footer{padding:0 56px 28px;display:grid;gap:10px}
+  .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:20px;
+         font-size:18px;font-weight:700;letter-spacing:1.5px;color:var(--muted)}
+  #goal{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:82%}
+  #chap{white-space:nowrap;font-size:15px}
+  .pips{display:flex;align-items:center;gap:10px}
+  .pips .pip{width:38px;height:38px;flex:none;display:block;fill:currentColor}
+  .pips .off{color:#d3cce8}
+  .pips .on{color:var(--accent-2)}
+  .avatar{position:fixed;top:26px;right:34px;width:84px;height:84px;border-radius:50%;
+          border:4px solid var(--surface);box-shadow:0 8px 24px rgba(41,35,68,.14);
+          background:var(--surface);overflow:hidden;display:none;z-index:4;pointer-events:none}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  #chapterflash{position:fixed;left:50%;bottom:200px;transform:translateX(-50%) scale(.9);
+                background:var(--accent);color:#fff;padding:18px 36px;border-radius:999px;
+                font-size:28px;font-weight:700;letter-spacing:2px;opacity:0;
+                pointer-events:none;transition:opacity .22s,transform .22s;z-index:20}
+  #chapterflash.on{opacity:1;transform:translateX(-50%) scale(1)}
+  #net{position:fixed;inset:0;z-index:90;background:var(--bg);display:grid;place-items:center;padding:26px}
+  #net.hidden{display:none}
+  .netcard{width:min(980px,100%);max-height:94vh;overflow:auto;background:var(--surface);
+           border:3px solid #e3ddf3;border-radius:30px;padding:28px 34px 30px;
+           box-shadow:0 28px 80px rgba(41,35,68,.18)}
+  .nethead{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+  .netkick{font-size:14px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
+  #nettitle{font-size:38px;line-height:1.08;letter-spacing:.3px}
+  #netsub{margin-top:9px;font-size:16px;font-weight:700;color:var(--muted);letter-spacing:.4px}
+  .netclose{width:52px;height:52px;border-radius:50%;border:3px solid #d9d3ee;background:transparent;
+            color:var(--text);font:inherit;font-size:30px;line-height:1;cursor:pointer;flex:none}
+  .netclose:hover{border-color:var(--accent);color:var(--accent)}
+  .netstatus{min-height:24px;margin:18px 0 6px;font-size:15px;font-weight:700;
+             letter-spacing:.5px;color:var(--muted)}
+  .netstatus.err{color:var(--err)}
+  .netgroup h3{font-size:15px;font-weight:700;letter-spacing:1.5px;color:var(--muted);margin:14px 0 8px}
+  .ghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .netrefresh{border:2px solid var(--accent);background:transparent;color:var(--accent);
+              border-radius:999px;font:inherit;font-size:13px;font-weight:700;
+              padding:7px 14px;cursor:pointer;letter-spacing:.5px}
+  .netlist{display:grid;gap:8px}
+  .netrow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:13px;
+          border:2px solid #e3ddf3;border-radius:16px;padding:9px 13px;background:var(--surface)}
+  .netrow.current{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+  .sig{display:flex;align-items:flex-end;gap:3px;height:22px;width:32px}
+  .sig i{display:block;width:5px;background:#d9d3ee;border-radius:2px}
+  .sig i:nth-child(1){height:6px}.sig i:nth-child(2){height:11px}
+  .sig i:nth-child(3){height:16px}.sig i:nth-child(4){height:22px}
+  .sig i.on{background:var(--accent)}
+  .netmain{min-width:0}
+  .netname{font-size:19px;font-weight:700;letter-spacing:.3px;white-space:nowrap;
+           overflow:hidden;text-overflow:ellipsis;display:block}
+  .netsub{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-top:2px}
+  .netlock{width:20px;height:20px;color:var(--muted);flex:none}
+  .netactions{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .netsubrow{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-top:2px}
+  .netgo{border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;
+         font-size:14px;font-weight:700;padding:9px 18px;cursor:pointer;letter-spacing:.5px}
+  .netgo:hover{filter:brightness(1.08)}
+  .netbadge{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px;white-space:nowrap}
+  .forget{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;
+          font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0;letter-spacing:.3px}
+  .forget:hover{color:var(--err)}
+  .netempty{font-size:14px;font-weight:700;color:var(--muted);padding:10px 4px;letter-spacing:.4px}
+  .netoff{font-size:16px;font-weight:700;color:var(--err);padding:18px 0}
+  .pw{margin-top:16px;border:3px solid var(--accent);border-radius:18px;padding:16px 18px;
+      background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+  .pwssid{font-size:18px;font-weight:700;margin-bottom:10px}
+  .pwrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  .pwrow input{flex:1;min-width:220px;border:2px solid #d9d3ee;border-radius:12px;
+               background:var(--surface);font:inherit;font-size:18px;font-weight:700;
+               padding:10px 13px;outline:0;color:var(--text);text-transform:none}
+  .pwrow input:focus{border-color:var(--accent)}
+  .pwtoggle,.pwcancel{border:2px solid #d9d3ee;background:transparent;color:var(--muted);
+                      border-radius:12px;font:inherit;font-size:13px;font-weight:700;
+                      padding:10px 14px;cursor:pointer}
+  .pwok{border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;
+        font-size:14px;font-weight:700;padding:11px 18px;cursor:pointer}
+  .pwerr{min-height:18px;margin-top:9px;font-size:13px;font-weight:700;color:var(--err)}
+  .hidden{display:none!important}
+  .mic{width:78px;height:78px;border-radius:20px;border:4px solid #d9d3ee;background:var(--surface);
+       cursor:pointer;display:grid;place-items:center;color:var(--accent)}
+  .mic svg{width:40px;height:40px}
+  .mic.on{background:var(--err);border-color:var(--err);color:#fff}
+  #rec{position:fixed;inset:0;display:none;place-items:center;z-index:10;
+       background:color-mix(in srgb,var(--bg) 90%,transparent)}
+  #rec.on{display:grid}
+  .recbox{display:grid;justify-items:center;gap:30px}
+  .dot{width:170px;height:170px;border-radius:50%;background:var(--err);animation:pulse 1s infinite alternate}
+  @keyframes pulse{from{transform:scale(.82);opacity:.7}to{transform:scale(1);opacity:1}}
+  .rectxt{font-size:46px;font-weight:700;color:var(--err);letter-spacing:3px}
+  .vol{position:fixed;right:34px;bottom:122px;display:flex;align-items:center;gap:12px;z-index:5;
+       background:var(--surface);border:3px solid #d9d3ee;border-radius:999px;padding:8px 14px}
+  .vol button{width:54px;height:54px;border-radius:50%;border:0;background:var(--accent);
+              color:#fff;font-size:28px;font-weight:700;cursor:pointer;line-height:1}
+  .vol button:hover{filter:brightness(1.1)}
+  .vol .wifiBtn{width:54px;height:54px;border-radius:50%;border:0;background:transparent;
+                color:var(--accent);cursor:pointer;display:grid;place-items:center;padding:0}
+  .vol .wifiBtn:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+  .vol .wifiBtn svg{width:31px;height:31px}
+  .vol .vsep{width:2px;height:34px;background:#e3ddf3;flex:none}
+  .segs{display:flex;gap:6px;align-items:flex-end;height:36px}
+  .segs i{display:block;width:11px;background:#d9d3ee;border-radius:3px;height:14px}
+  .segs i:nth-child(2){height:19px}.segs i:nth-child(3){height:24px}
+  .segs i:nth-child(4){height:30px}.segs i:nth-child(5){height:36px}
+  .segs i.on{background:var(--accent-2)}
+  body[data-state="answer"] .idle{display:none}
+  body[data-state="answer"] .answer{display:grid}
+</style>
+</head>
+<body data-state="idle">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.3-9.2A5.2 5.2 0 0 1 12 6.5a5.2 5.2 0 0 1 9.3 5.3C19.5 16.3 12 21 12 21z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1z"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13 2c.6 3.5-2.8 5.1-2.8 8.1a2.8 2.8 0 0 0 5.6 0c0-1.7-.8-2.7-.8-4.4 2.8 1.9 4 4.9 4 7.6a7 7 0 0 1-14 0C5 8.5 10 6 13 2z"/></symbol>
+  </defs>
+</svg>
+<div class="avatar" id="avatar"><img alt=""></div>
+<main>
+  <section class="idle">
+    <h1>¿QUÉ QUERÉS <span>SABER</span>?</h1>
+    <form class="ask" onsubmit="pedir(event)">
+      <input id="q" autofocus autocomplete="off" spellcheck="false"
+             placeholder="ESCRIBÍ ACÁ">
+      <button type="submit" aria-label="Preguntar">↵</button>
+      <button type="button" class="mic" id="mic" aria-label="Hablar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"></path>
+        </svg>
+      </button>
+    </form>
+    <div class="chips">
+      <button class="chip" onclick="setQ('¿CUÁNTOS PAÍSES HAY?')">¿CUÁNTOS PAÍSES HAY?</button>
+      <button class="chip" onclick="setQ('¿POR QUÉ EL CIELO ES AZUL?')">¿POR QUÉ EL CIELO ES AZUL?</button>
+      <button class="chip" onclick="setQ('¿DE QUÉ COMEN LOS DINOSAURIOS?')">¿DE QUÉ COMEN LOS DINOSAURIOS?</button>
+    </div>
+  </section>
+
+  <section class="answer" id="answer">
+    <div>
+      <h2 id="aq"></h2>
+      <p id="ap"></p>
+      <div class="thinking" id="thinking"><i></i><i></i><i></i><span>PENSANDO</span></div>
+    </div>
+    <aside>
+      <div class="gallery" id="gallery"></div>
+      <button class="more" id="more" style="display:none">MÁS IMÁGENES</button>
+      <span class="nomore" id="nomore">NO HAY MÁS IMÁGENES</span>
+    </aside>
+  </section>
+</main>
+<footer>
+  <div class="qhead"><span id="goal">UNA GRAN AVENTURA</span><span id="chap">CAPÍTULO 1</span></div>
+  <div class="pips" id="pips"></div>
+</footer>
+<div id="chapterflash"></div>
+<div class="vol" id="vol">
+  <button id="wifiopen" class="wifiBtn" tabindex="-1" aria-label="Cambiar Wi-Fi" title="CAMBIAR WI-FI">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M2.5 8.5a15 15 0 0 1 19 0M5.6 12.2a10.5 10.5 0 0 1 12.8 0M8.7 15.8a6 6 0 0 1 6.6 0"/>
+      <circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+  <span class="vsep"></span>
+  <button id="vdown" tabindex="-1" aria-label="Bajar volumen">−</button>
+  <div class="segs" id="segs"><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="vup" tabindex="-1" aria-label="Subir volumen">+</button>
+</div>
+<div id="rec"><div class="recbox"><div class="dot"></div><div class="rectxt">ESCUCHANDO</div></div></div>
+<div id="zoom"><img alt=""><div class="zcap"></div></div>
+<div id="net" class="hidden">
+  <div class="netcard">
+    <div class="nethead">
+      <div>
+        <p class="netkick">WI-FI</p>
+        <h2 id="nettitle">NECESITO INTERNET PARA FUNCIONAR</h2>
+        <p id="netsub">ELEGÍ UNA RED PARA CONECTARME.</p>
+      </div>
+      <button id="netclose" class="netclose" aria-label="Cerrar">×</button>
+    </div>
+    <div class="netbody">
+      <div id="netstatus" class="netstatus"></div>
+      <div id="netmanage">
+        <section class="netgroup">
+          <h3>REDES GUARDADAS</h3>
+          <div id="savedList" class="netlist"></div>
+        </section>
+        <section class="netgroup">
+          <div class="ghead"><h3>REDES DISPONIBLES</h3>
+            <button id="rescan" class="netrefresh" type="button">ACTUALIZAR</button></div>
+          <div id="netlist" class="netlist"></div>
+        </section>
+      </div>
+      <div id="netoff" class="netoff hidden">NO PUEDO GESTIONAR EL WI-FI EN ESTA COMPUTADORA.</div>
+    </div>
+    <div id="pw" class="pw hidden">
+      <p id="pwssid" class="pwssid"></p>
+      <div class="pwrow">
+        <input id="pwinput" type="password" autocomplete="off" spellcheck="false" placeholder="CONTRASEÑA" aria-label="Contraseña">
+        <button id="pwshow" class="pwtoggle" type="button">VER</button>
+        <button id="pwok" class="pwok" type="button">CONECTAR</button>
+        <button id="pwcancel" class="pwcancel" type="button">CANCELAR</button>
+      </div>
+      <p id="pwerr" class="pwerr"></p>
+    </div>
+  </div>
+</div>
+<script src="/theme.js"></script>
+<script>
+let cfg = {palette:'fiesta-cosmica'};
+async function init(){
+  try{ cfg = await (await fetch('/api/config')).json(); applyPalette(cfg.palette); }catch(e){}
+  try{
+    const pr = await (await fetch('/api/profile')).json();
+    if(pr && pr.complete === false){ location.href='/setup'; return; }
+    if(pr && pr.avatar_url){
+      const box = document.getElementById('avatar');
+      box.querySelector('img').src = pr.avatar_url;
+      box.style.display = 'block';
+    }
+  }catch(e){}
+  try{ const p = await (await fetch('/api/progress')).json(); renderProgress(p); }catch(e){}
+  revisarRed();
+  if(!netTimer) netTimer = setInterval(revisarRed, 15000);
+  const auto = new URLSearchParams(location.search).get('q');
+  if (auto) { setQ(auto); pedir(new Event('submit')); }
+}
+function setQ(t){ const i=document.getElementById('q'); i.value=t; i.focus(); }
+
+let audio = null;
+let audioSeq = 0;
+function detenerAudio(){
+  try { if (audio) { audio.pause(); audio = null; } } catch(e){}
+}
+function hablar(texto){
+  return new Promise(resolve=>{
+    const mySeq = ++audioSeq;
+    detenerAudio();
+    let settled = false;
+    const ctl = new AbortController();
+    const timer = setTimeout(()=>{ try{ ctl.abort(); }catch(e){} finish(null); }, 30000);
+    const finish = (a) => {
+      if(settled) return;
+      settled = true; clearTimeout(timer); resolve(a);
+    };
+    fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},
+                        body:JSON.stringify({text:texto}), signal:ctl.signal})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if(!d || !d.url){ finish(null); return; }
+        if(mySeq !== audioSeq){ finish(null); return; }
+        const clip = new Audio(d.url);
+        clip.preload = 'auto';
+        const ready = () => {
+          if(settled) return;
+          if(mySeq !== audioSeq){ finish(null); return; }
+          audio = clip;
+          finish(clip);
+        };
+        clip.addEventListener('canplay', ready, {once:true});
+        clip.addEventListener('error', () => finish(null), {once:true});
+        try { clip.load(); } catch(e){}
+        if(clip.readyState >= 3) ready();
+      }).catch(() => finish(null));
+  });
+}
+function setWaiting(on){
+  document.getElementById('answer').classList.toggle('waiting', !!on);
+}
+
+function renderProgress(p){
+  if(!p) return;
+  const surfaces = {health:'i-heart', map:'i-star', fuel:'i-drop', stars:'i-star'};
+  const sym = surfaces[p.surface] || 'i-star';
+  const total = Math.max(4, Math.min(20, p.steps_total || 10));
+  const done = Math.max(0, Math.min(total, p.steps_done || 0));
+  document.getElementById('goal').textContent = p.goal || 'UNA GRAN AVENTURA';
+  document.getElementById('chap').textContent = 'CAPÍTULO ' + (p.chapter || 1);
+  const pips = document.getElementById('pips');
+  let html = '';
+  for(let i=0;i<total;i++){
+    html += '<svg class="pip ' + (i < done ? 'on' : 'off') + '" aria-hidden="true"><use href="#' + sym + '"/></svg>';
+  }
+  pips.innerHTML = html;
+}
+let flashTimer = null;
+function flashChapter(n){
+  const el = document.getElementById('chapterflash');
+  el.textContent = '¡CAPÍTULO ' + Math.max(1, n) + ' COMPLETO!';
+  el.classList.add('on');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(()=>el.classList.remove('on'), 2600);
+}
+
+let currentQ = '';
+const shownImgs = new Set();   // ninguna imagen se muestra dos veces en esta pantalla
+function clearGallery(){
+  const g=document.getElementById('gallery');
+  g.innerHTML=''; g.classList.remove('show');
+  document.getElementById('more').style.display='none';
+  document.getElementById('nomore').style.display='none';
+  document.getElementById('answer').classList.remove('withimg');
+  currentQ='';
+}
+function zoomOpen(src, credit){
+  const z=document.getElementById('zoom');
+  z.querySelector('img').src=src;
+  z.querySelector('.zcap').textContent=credit||'';
+  z.classList.add('on');
+}
+function zoomClose(){
+  const z=document.getElementById('zoom');
+  z.classList.remove('on');
+  z.querySelector('img').src='';
+  z.querySelector('.zcap').textContent='';
+}
+document.getElementById('zoom').addEventListener('click', zoomClose);
+async function loadImages(q, reset){
+  const gallery = document.getElementById('gallery');
+  const more = document.getElementById('more');
+  const nomore = document.getElementById('nomore');
+  const answer = document.getElementById('answer');
+  if(reset){ gallery.innerHTML=''; more.style.display='none'; nomore.style.display='none';
+             answer.classList.remove('withimg'); }
+  try{
+    const d = await (await fetch('/api/images?q='+encodeURIComponent(q)+'&n=2')).json();
+    const imgs = (d.images||[]).filter(im=>im && im.url && !shownImgs.has(im.url));
+    imgs.forEach(im=>{
+      shownImgs.add(im.url);
+      const fig=document.createElement('figure');
+      const img=document.createElement('img'); img.src=im.url; img.alt=''; img.draggable=false;
+      img.dataset.full=im.full||im.url; img.dataset.credit=im.credit||'';
+      img.addEventListener('click', ()=>zoomOpen(img.dataset.full, img.dataset.credit));
+      const cap=document.createElement('figcaption'); cap.textContent=im.credit||'';
+      fig.appendChild(img); fig.appendChild(cap); gallery.appendChild(fig);
+    });
+    if(gallery.children.length){ gallery.classList.add('show'); answer.classList.add('withimg'); }
+    const hay = imgs.length>0;
+    if(d.more && gallery.children.length){ more.style.display='inline-block'; }
+    else { more.style.display='none'; }
+    if(!reset && !hay){ nomore.style.display='block'; }
+  }catch(e){}
+}
+document.getElementById('more').addEventListener('click', ()=>loadImages(currentQ, false));
+
+
+let askSeq = 0;
+async function pedir(ev){
+  ev.preventDefault();
+  const q = document.getElementById('q').value.trim();
+  if(!q) return;
+  const seq = ++askSeq;
+  clearGallery();
+  currentQ = q;
+  const ans = document.getElementById('answer');
+  document.getElementById('aq').textContent = q;
+  document.getElementById('ap').textContent = '';
+  ans.classList.remove('blocked');
+  setWaiting(true);
+  document.body.dataset.state='answer';
+  try{
+    const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+                                     body:JSON.stringify({question:q})});
+    const d = await r.json();
+    if(seq !== askSeq) return;
+    const clip = await hablar(d.answer || '');
+    if(seq !== askSeq || document.body.dataset.state !== 'answer'){
+      try { if(clip) clip.pause(); } catch(e){}
+      return;
+    }
+    setWaiting(false);
+    document.getElementById('ap').textContent = d.answer;
+    ans.classList.toggle('blocked', !!d.blocked);
+    if(clip) clip.play().catch(()=>{});
+    if(d.progress){
+      renderProgress(d.progress);
+      if(d.progress.chapter_complete) flashChapter(d.progress.chapter - 1);
+    }
+    if(!d.blocked) loadImages(q, true);
+  }catch(e){
+    if(seq !== askSeq) return;
+    setWaiting(false);
+    const msg = 'NO PUDE CONTESTAR AHORA. PROBÁ DE NUEVO.';
+    document.getElementById('ap').textContent = msg;
+    revisarRed();
+  }
+}
+let rec=null, chunks=[], recTimer=null, stream=null;
+
+async function startRec(){
+  if(rec) return;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  }catch(err){ flash('NO PUEDO USAR EL MICRÓFONO'); return; }
+  chunks=[];
+  try{ rec = new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'}); }
+  catch(err){ rec = new MediaRecorder(stream); }
+  rec.ondataavailable = ev=>{ if(ev.data && ev.data.size) chunks.push(ev.data); };
+  rec.onstop = async ()=>{
+    const blob = new Blob(chunks,{type:'audio/webm'});
+    if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+    document.getElementById('rec').classList.remove('on');
+    document.getElementById('mic').classList.remove('on');
+    if(blob.size < 1500) return;
+    const fd = new FormData(); fd.append('audio', blob, 'voz.webm');
+    try{
+      const r = await fetch('/api/stt',{method:'POST',body:fd});
+      const d = await r.json();
+      if(d.text){ setQ(d.text); pedir(new Event('submit')); }
+      else { flash('NO TE ENTENDÍ'); }
+    }catch(e){ flash('NO TE ENTENDÍ'); }
+  };
+  rec.start();
+  document.getElementById('rec').classList.add('on');
+  document.getElementById('mic').classList.add('on');
+  clearTimeout(recTimer);
+  recTimer = setTimeout(stopRec, 8000);
+}
+function stopRec(){
+  if(!rec) return;
+  clearTimeout(recTimer);
+  try{ rec.stop(); }catch(e){}
+  rec = null;
+}
+function flash(msg){
+  const o=document.getElementById('rec');
+  o.querySelector('.rectxt').textContent = msg;
+  o.classList.add('on');
+  setTimeout(()=>{ o.classList.remove('on');
+    o.querySelector('.rectxt').textContent='ESCUCHANDO'; }, 1500);
+}
+document.addEventListener('keydown', e=>{
+  if(e.ctrlKey && e.shiftKey && (e.code === 'KeyS' || e.key.toLowerCase() === 's')){
+    e.preventDefault(); location.href = '/setup'; return;
+  }
+  if(e.key==='Escape'){
+    if(netOpen){
+      e.preventDefault();
+      if(!netForced) closeNetwork();
+      return;
+    }
+    if(document.getElementById('zoom').classList.contains('on')){
+      e.preventDefault(); zoomClose(); return;
+    }
+    document.body.dataset.state='idle'; document.getElementById('q').focus();
+  }
+  if(e.key==='AltGraph' || e.code==='AltRight'){ e.preventDefault(); if(!e.repeat) startRec(); }
+});
+document.addEventListener('keyup', e=>{
+  if(e.key==='AltGraph' || e.code==='AltRight'){ e.preventDefault(); stopRec(); }
+});
+document.getElementById('mic').addEventListener('pointerdown', e=>{ e.preventDefault(); startRec(); });
+document.getElementById('mic').addEventListener('pointerup', e=>{ e.preventDefault(); stopRec(); });
+document.getElementById('mic').addEventListener('pointerleave', ()=>stopRec());
+window.addEventListener('blur', ()=>stopRec());
+
+let netOpen=false, netForced=false, netBusy=false, netTimer=null, netData=null, pendingNet=null;
+
+function netStatus(text, isErr){
+  const el=document.getElementById('netstatus');
+  el.textContent = text || '';
+  el.classList.toggle('err', !!isErr);
+}
+function netEmpty(text){
+  const el=document.createElement('div');
+  el.className='netempty'; el.textContent=text; return el;
+}
+function sigBars(signal){
+  const on = signal == null ? 0 : signal >= -55 ? 4 : signal >= -67 ? 3 : signal >= -78 ? 2 : 1;
+  const box=document.createElement('div'); box.className='sig';
+  for(let i=1;i<=4;i++){
+    const bar=document.createElement('i');
+    if(i<=on) bar.className='on';
+    box.appendChild(bar);
+  }
+  return box;
+}
+function lockNode(){
+  const span=document.createElement('span');
+  span.innerHTML='<svg class="netlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+  return span;
+}
+function chooseNet(net, saved, secure){
+  if(net.current || netBusy) return;
+  if(saved || !secure){ conectar(net.ssid, '', secure); return; }
+  mostrarPassword(net.ssid);
+}
+function mostrarPassword(ssid){
+  pendingNet=ssid;
+  document.getElementById('pwssid').textContent='CONECTAR A '+ssid;
+  document.getElementById('pwerr').textContent='';
+  const input=document.getElementById('pwinput');
+  input.value=''; input.type='password';
+  document.getElementById('pwshow').textContent='VER';
+  document.getElementById('pw').classList.remove('hidden');
+  setTimeout(()=>input.focus(), 40);
+}
+function ocultarPassword(){
+  pendingNet=null;
+  document.getElementById('pw').classList.add('hidden');
+  document.getElementById('pwerr').textContent='';
+}
+async function conectar(ssid, password, secure){
+  if(netBusy) return;
+  netBusy=true;
+  document.querySelectorAll('.netgo').forEach(b=>b.disabled=true);
+  netStatus('CONECTANDO A '+ssid+'…');
+  try{
+    const r=await fetch('/api/network/connect',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ssid:ssid, password:password, secure:!!secure})});
+    const d=await r.json().catch(()=>({}));
+    if(d.ok && d.online){
+      netForced=false; netOpen=false;
+      document.getElementById('net').classList.add('hidden');
+      ocultarPassword();
+      return;
+    }
+    const msg = d.error || (d.ok ? 'CONECTADO, PERO SIN INTERNET.' : 'NO PUDE CONECTAR.');
+    const err = document.getElementById('pwerr');
+    if(!document.getElementById('pw').classList.contains('hidden')) err.textContent=msg;
+    await loadNetwork(false);
+    netStatus(msg.toUpperCase(), true);
+  }catch(e){
+    netStatus('NO PUDE CONECTAR. PROBÁ DE NUEVO.', true);
+  }finally{
+    netBusy=false;
+    document.querySelectorAll('.netgo').forEach(b=>b.disabled=false);
+  }
+}
+function pedirOlvido(net, btn){
+  if(btn.dataset.armed === '1'){ olvidar(net, btn); return; }
+  btn.dataset.armed='1'; btn.textContent='¿SEGURO?';
+  setTimeout(()=>{ if(btn.isConnected){ btn.dataset.armed='0'; btn.textContent='OLVIDAR'; } }, 3000);
+}
+async function olvidar(net, btn){
+  netStatus('OLVIDANDO '+net.ssid+'…');
+  try{
+    const r=await fetch('/api/network/forget',{method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:net.id})});
+    const d=await r.json().catch(()=>({}));
+    if(d.ok){ await loadNetwork(false); netStatus('RED OLVIDADA.'); }
+    else { netStatus(d.error || 'NO PUDE OLVIDAR LA RED.', true); btn.dataset.armed='0'; btn.textContent='OLVIDAR'; }
+  }catch(e){ netStatus('NO PUDE OLVIDAR LA RED.', true); }
+}
+function rowForNet(net, saved, info){
+  const current=!!net.current;
+  const secure = info && info.secure !== undefined ? !!info.secure : true;
+  const row=document.createElement('div');
+  row.className='netrow'+(current?' current':'');
+  row.appendChild(sigBars(info && info.signal != null ? info.signal : null));
+  const main=document.createElement('div'); main.className='netmain';
+  const name=document.createElement('span'); name.className='netname'; name.textContent=net.ssid;
+  const sub=document.createElement('span'); sub.className='netsubrow';
+  sub.textContent = current ? 'EN USO' : saved ? 'GUARDADA' : secure ? 'PROTEGIDA' : 'ABIERTA';
+  main.appendChild(name); main.appendChild(sub); row.appendChild(main);
+  row.appendChild(secure ? lockNode() : document.createElement('span'));
+  const actions=document.createElement('div'); actions.className='netactions';
+  if(current){
+    const badge=document.createElement('span'); badge.className='netbadge'; badge.textContent='CONECTADA';
+    actions.appendChild(badge);
+  } else {
+    const go=document.createElement('button'); go.type='button'; go.className='netgo'; go.textContent='CONECTAR';
+    go.addEventListener('click', ()=>chooseNet(net, saved, secure));
+    actions.appendChild(go);
+  }
+  if(saved && !current){
+    const forget=document.createElement('button'); forget.type='button'; forget.className='forget';
+    forget.textContent='OLVIDAR';
+    forget.addEventListener('click', ()=>pedirOlvido(net, forget));
+    actions.appendChild(forget);
+  }
+  row.appendChild(actions);
+  return row;
+}
+function renderNetwork(d){
+  netData=d;
+  const manage=document.getElementById('netmanage');
+  const off=document.getElementById('netoff');
+  if(!d.can_manage){
+    manage.classList.add('hidden'); off.classList.remove('hidden');
+    netStatus(d.online ? 'HAY INTERNET.' : 'SIN INTERNET.', !d.online);
+    return;
+  }
+  manage.classList.remove('hidden'); off.classList.add('hidden');
+  const available=d.available || [];
+  const saved=(d.saved || []).filter(item=>item.ssid).slice()
+      .sort((a,b)=>(b.current?1:0)-(a.current?1:0));
+  const savedNames=new Set(saved.map(item=>item.ssid));
+  const savedBox=document.getElementById('savedList');
+  savedBox.innerHTML='';
+  if(!saved.length){ savedBox.appendChild(netEmpty('TODAVÍA NO HAY REDES GUARDADAS.')); }
+  else {
+    saved.forEach(item=>{
+      const info=available.find(av=>av.ssid===item.ssid);
+      savedBox.appendChild(rowForNet(item, true, info));
+    });
+  }
+  const otherBox=document.getElementById('netlist');
+  otherBox.innerHTML='';
+  const others=available.filter(item=>!savedNames.has(item.ssid));
+  if(!others.length){ otherBox.appendChild(netEmpty('NO HAY OTRAS REDES A LA VISTA.')); }
+  else { others.forEach(item=>otherBox.appendChild(rowForNet(item, false, item))); }
+  if(d.scan === 'error'){ netStatus('NO PUDE BUSCAR REDES. PROBÁ DE NUEVO.', true); }
+  else if(!d.online){ netStatus(d.ssid ? 'SIN INTERNET, PERO CONECTADO A '+d.ssid+'.' : 'SIN INTERNET. ELEGÍ UNA RED.', true); }
+  else { netStatus(d.ssid ? 'CONECTADO A '+d.ssid+'.' : 'HAY INTERNET.'); }
+}
+async function loadNetwork(scan){
+  const btn=document.getElementById('rescan');
+  if(btn) btn.disabled=true;
+  netStatus(scan ? 'BUSCANDO REDES…' : 'ACTUALIZANDO…');
+  try{
+    const r=await fetch('/api/network'+(scan?'?scan=1':''));
+    const d=await r.json();
+    renderNetwork(d);
+  }catch(e){
+    netStatus('NO PUDE LEER LAS REDES. PROBÁ DE NUEVO.', true);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+function openNetwork(forced){
+  netOpen=true; netForced=!!forced;
+  document.getElementById('net').classList.remove('hidden');
+  document.getElementById('netclose').style.display = forced ? 'none' : 'grid';
+  document.getElementById('nettitle').textContent = forced
+    ? 'NECESITO INTERNET PARA FUNCIONAR' : 'REDES WI-FI';
+  document.getElementById('netsub').textContent = forced
+    ? 'ELEGÍ UNA RED PARA CONECTARME.' : 'ELEGÍ UNA RED O ADMINISTRÁ LAS GUARDADAS.';
+  if(forced) ocultarPassword();
+  loadNetwork(true);
+  if(!netTimer) netTimer=setInterval(revisarRed, 15000);
+}
+function closeNetwork(){
+  if(netForced) return;
+  netOpen=false;
+  document.getElementById('net').classList.add('hidden');
+  ocultarPassword();
+}
+async function revisarRed(){
+  try{
+    const d=await (await fetch('/api/network')).json();
+    if(!d.online && !netOpen){ openNetwork(true); }
+    else if(!d.online && netOpen && !netForced){
+      netForced=true;
+      document.getElementById('netclose').style.display='none';
+      document.getElementById('nettitle').textContent='NECESITO INTERNET PARA FUNCIONAR';
+      document.getElementById('netsub').textContent='ELEGÍ UNA RED PARA CONECTARME.';
+    } else if(d.online && netForced){
+      netForced=false; netOpen=false;
+      document.getElementById('net').classList.add('hidden');
+      ocultarPassword();
+    }
+  }catch(e){}
+}
+document.getElementById('wifiopen').addEventListener('click', ()=>{ if(!netOpen) openNetwork(false); });
+document.getElementById('netclose').addEventListener('click', closeNetwork);
+document.getElementById('rescan').addEventListener('click', ()=>loadNetwork(true));
+document.getElementById('pwok').addEventListener('click', ()=>{
+  if(!pendingNet || netBusy) return;
+  const value=document.getElementById('pwinput').value;
+  if(value.length < 8){ document.getElementById('pwerr').textContent='LA CONTRASEÑA TIENE AL MENOS 8 CARACTERES.'; return; }
+  conectar(pendingNet, value, true);
+});
+document.getElementById('pwcancel').addEventListener('click', ocultarPassword);
+document.getElementById('pwshow').addEventListener('click', ()=>{
+  const input=document.getElementById('pwinput');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  document.getElementById('pwshow').textContent = input.type === 'text' ? 'OCULTAR' : 'VER';
+});
+document.getElementById('pwinput').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); document.getElementById('pwok').click(); }
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); ocultarPassword(); }
+});
+
+let volLevel = 100;
+function renderVol(){
+  document.querySelectorAll('#segs i').forEach((el,i)=>el.classList.toggle('on', volLevel >= (i+1)*20));
+}
+async function setVol(v){
+  volLevel = Math.max(0, Math.min(100, Math.round(v/10)*10));
+  renderVol();
+  try{ localStorage.setItem('vol', volLevel); }catch(e){}
+  try{ await fetch('/api/volume',{method:'POST',headers:{'Content-Type':'application/json'},
+                                body:JSON.stringify({level:volLevel})}); }catch(e){}
+}
+async function initVol(){
+  let saved = -1;
+  try{ saved = parseInt(localStorage.getItem('vol') || '-1', 10); }catch(e){}
+  if(saved >= 0){ setVol(saved); return; }
+  try{ const d = await (await fetch('/api/volume')).json();
+       if(d.level != null){ volLevel = d.level; } }catch(e){}
+  renderVol();
+}
+document.getElementById('vup').addEventListener('click', ()=>setVol(volLevel+10));
+document.getElementById('vdown').addEventListener('click', ()=>setVol(volLevel-10));
+['vup','vdown'].forEach(id=>document.getElementById(id)
+  .addEventListener('pointerdown', e=>e.preventDefault()));
+initVol();
+init();
+</script>
+</body>
+</html>

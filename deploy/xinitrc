@@ -1,0 +1,23 @@
+#!/bin/sh
+# Sesión del kiosco. Si Chromium muere, X termina, la consola vuelve a loguear
+# y todo el ciclo arranca de nuevo.
+
+xset s off -dpms 2>/dev/null
+openbox &
+
+# esperar al servidor local (máximo 30 s)
+i=0
+while [ $i -lt 30 ]; do
+    curl -sf http://127.0.0.1:8090/api/health >/dev/null 2>&1 && break
+    i=$((i+1)); sleep 1
+done
+
+exec chromium \
+    --kiosk \
+    --no-first-run \
+    --no-default-browser-check \
+    --disable-features=Translate,TranslateUI \
+    --autoplay-policy=no-user-gesture-required \
+    --use-fake-ui-for-media-stream \
+    --window-size=1600,900 \
+    http://127.0.0.1:8090/

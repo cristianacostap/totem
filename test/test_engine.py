@@ -1,0 +1,130 @@
+"""Pruebas del motor de juego y del perfil, sin red ni modelo real.
+
+Se ejecutan con: .venv/bin/python -m unittest discover -s test -p 'test_*.py'
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from app import engine, profile, story
+
+
+class FakeLLM:
+    def __init__(self, raw: str):
+        self.raw = raw
+
+    async def chat(self, messages, **kwargs):
+        self.assert_json_mode = kwargs.get("json_mode", False)
+        return self.raw
+
+
+QUEST = {
+    "goal": "VENCER AL RUIDO",
+    "surface": "health",
+    "unit": "GOLPES",
+    "theme": "guerreras k-pop",
+    "chapter_title": "LA ISLA DEL ECO",
+    "villain": "EL RUIDO",
+}
+
+
+class StoryTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state_path = Path(self.tmp.name) / "state.json"
+        patcher = mock.patch.object(story, "STATE", self.state_path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        story.configure({"story": {"steps_per_chapter": 10}})
+        story.reset()
+
+    def test_advance_and_rollover(self):
+        for _ in range(9):
+            self.assertFalse(story.advance(1)["chapter_complete"])
+        final = story.advance(1)
+        self.assertTrue(final["chapter_complete"])
+        self.assertEqual(final["chapter"], 2)
+        self.assertEqual(final["steps_done"], 0)
+        self.assertTrue(story.needs_quest())
+
+    def test_quest_persists_and_reset_clears_it(self):
+        state = story.set_quest(QUEST)
+        self.assertEqual(state["goal"], "VENCER AL RUIDO")
+        self.assertEqual(state["surface"], "health")
+        self.assertFalse(story.needs_quest())
+        story.reset()
+        self.assertTrue(story.needs_quest())
+        self.assertEqual(story.progress()["percent"], 0)
+
+    def test_bad_quest_is_ignored(self):
+        story.set_quest({"goal": "X"})
+        self.assertIsNone(story.load()["quest"])
+
+    def test_state_survives_reload(self):
+        story.set_quest(QUEST)
+        story.advance(3)
+        self.assertEqual(story.progress()["steps_done"], 3)
+        self.assertEqual(story.progress()["chapter"], 1)
+
+
+class EngineTest(unittest.TestCase):
+    def test_valid_json(self):
+        llm = FakeLLM(json.dumps(QUEST))
+        got = asyncio.run(engine.new_quest(llm, {"child": {"name": "Luna"}}, chapter=2))
+        self.assertEqual(got["goal"], "VENCER AL RUIDO")
+        self.assertEqual(got["surface"], "health")
+
+    def test_fenced_json_and_bad_surface(self):
+        raw = "```json\n" + json.dumps({**QUEST, "surface": "laser"}) + "\n```"
+        got = asyncio.run(engine.new_quest(FakeLLM(raw), {"child": {"name": "Luna"}}, chapter=1))
+        self.assertEqual(got["goal"], "VENCER AL RUIDO")
+        self.assertEqual(got["surface"], "map")
+
+    def test_fallback_when_model_breaks(self):
+        got = asyncio.run(engine.new_quest(FakeLLM("no es json"), {"child": {"name": "Luna"}}, chapter=1))
+        self.assertTrue(got["goal"].startswith("LA AVENTURA DE LUNA"))
+        self.assertEqual(got["surface"], "map")
+
+
+class ProfileTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.store = Path(self.tmp.name) / "profile.json"
+        self.photo = Path(self.tmp.name) / "avatar.jpg"
+        for name, value in (("STORE", self.store), ("PHOTO", self.photo)):
+            patcher = mock.patch.object(profile, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_update_child_sanitizes(self):
+        data, changed = profile.update_child({
+            "name": "  Lu<na>  ", "age": 99, "interests": ["Dinos", "dinos", "espacio"],
+            "avatar_icon": "zorro",
+        })
+        self.assertTrue(changed)
+        self.assertEqual(data["name"], "Luna")
+        self.assertEqual(data["age"], 12)
+        self.assertEqual(data["interests"], ["Dinos", "espacio"])
+        self.assertEqual(data["avatar"], {"kind": "icon", "id": "zorro"})
+
+    def test_empty_name_rejected(self):
+        with self.assertRaises(ValueError):
+            profile.update_child({"name": "...", "age": 7})
+
+    def test_unknown_icon_rejected(self):
+        self.assertIsNone(profile.set_icon("../zorro"))
+
+    def test_photo_must_be_an_image(self):
+        with self.assertRaises(ValueError):
+            profile.save_photo(b"not an image")
+
+
+if __name__ == "__main__":
+    unittest.main()

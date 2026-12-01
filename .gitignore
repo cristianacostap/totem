@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+config.yaml
+.env
+*.bak
+*.bak-*
+*.log
+.DS_Store
+design/.render/
+build/
+dist/
+*.egg-info/
+

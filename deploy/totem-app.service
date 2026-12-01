@@ -1,0 +1,18 @@
+[Unit]
+Description=Totem — servidor local
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Reemplazar YOUR_USER por el usuario del kiosco y 1000 por su UID si no es el primero.
+User=YOUR_USER
+Group=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/totem-app
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+EnvironmentFile=-/home/YOUR_USER/totem-app/.env
+ExecStart=/home/YOUR_USER/totem-venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8090
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
