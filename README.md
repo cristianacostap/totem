@@ -1,6 +1,6 @@
 # Tótem de preguntas
 
-Kiosco educativo para chicos: una pantalla grande, un teclado y una voz. El chico pregunta lo que
+Kiosco educativo para chicas y chicos: una pantalla grande, un teclado y una voz. El chico pregunta lo que
 quiera y el tótem contesta con dos frases cortas, una pregunta para seguir explorando, voz e
 imágenes con licencia. Cada respuesta avanza una aventura adaptada a sus gustos.
 
