@@ -579,6 +579,18 @@ por github.»
   están disponibles en un repositorio privado con el plan Free: GitHub responde «Upgrade to
   GitHub Pro or make this repository public». La regla de PRs se activa cuando el repositorio
   pase a público; mientras tanto sigue privado.
-- El repositorio pasó a público el 2026-12-01 con la documentación sanitizada y licencia MIT. La
-  protección de `main` se activa junto con la publicación; la aprobación automática formal queda
-  pendiente del permiso `workflow` de GitHub, porque una cuenta no puede aprobar su propio PR.
+- El repositorio es público desde el 2026-12-01, con la documentación sanitizada y licencia MIT.
+  La protección de `main` y la auto-aprobación de los PR del dueño quedaron activas (ver 24).
+
+## 24. PRs obligatorios y auto-aprobación — IMPLEMENTADOS (2026-12-01)
+
+- `main` está protegida: todo cambio entra por Pull Request, con una aprobación obligatoria,
+  `enforce_admins` activo, sin force pushes ni borrados.
+- Un workflow `pull_request_target` (`.github/workflows/auto-approve.yml`) aprueba automáticamente
+  los PR creados por el dueño. Los PR de terceros no se auto-aprueban: los revisa el dueño.
+- Verificado con el PR #2: el workflow corrió, `github-actions[bot]` aprobó y el PR se mergeó con
+  la protección puesta. El circuito completo funciona sin aprobación manual.
+- El workflow no hace checkout del código del PR: solo lee el evento y usa la API de revisiones.
+  Eso evita ejecutar código no confiable con permisos de escritura.
+- El repositorio público se creó desde cero con un commit limpio. Un repositorio privado anterior
+  quedó archivado como `totem-archive-private` para no exponer historia vieja.
