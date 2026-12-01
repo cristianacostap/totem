@@ -71,7 +71,7 @@ Reglas de contenido:
   niegues: contá la tradición y terminá con «Mejor eso hablalo con tus padres.».
 - Las image_query van en INGLÉS, son concretas y visuales; para un mapa pedí un distribution map.
 - No inventes imágenes, marcas ni personas reales.
-- Usá 5 a 7 páginas. Para seres vivos incluí where y food; para otros temas usá detail o donde
+- Usá 5 a 8 páginas. Para seres vivos incluí where y food; para otros temas usá detail o donde
   haga falta. Siempre incluí intro, history, quiz, future y related.
 """
 
@@ -158,8 +158,8 @@ def clean(raw: dict | None, question: str) -> dict | None:
 
     if not pages:
         return None
-    if len(pages) > 7:
-        pages = pages[:7]
+    if len(pages) > 8:
+        pages = pages[:8]
     title = _clean_text(raw.get("title"), 60) or _clean_text(question, 60) or "UNA LECCIÓN"
     subtitle = _clean_text(raw.get("subtitle"), 100)
     if not any(p["kind"] == "related" for p in pages):
@@ -190,6 +190,43 @@ def text_for_gate(lesson: dict) -> str:
             chunks.append(q.get("explanation", ""))
         chunks.extend(page.get("topics", []))
     return " ".join(x for x in chunks if x).strip()
+
+
+FORBIDDEN_PHRASES = ("hace daño", "hacen daño", "dañino", "dañina", "plaga", "espantar",
+                     "exterminar", "eliminar", "controlar la plaga")
+REQUIRED_KINDS = {"intro", "history", "quiz", "future", "related"}
+
+
+def audit(lesson: dict) -> list[str]:
+    """Avisos para el monitoreo; no cambia la respuesta."""
+    warnings = []
+    pages = lesson.get("pages", [])
+    kinds = {p.get("kind") for p in pages}
+    missing = sorted(REQUIRED_KINDS - kinds)
+    if missing:
+        warnings.append("faltan páginas: " + ",".join(missing))
+    if not 5 <= len(pages) <= 8:
+        warnings.append(f"páginas fuera de rango: {len(pages)}")
+    text = text_for_gate(lesson).lower()
+    for phrase in FORBIDDEN_PHRASES:
+        if phrase in text:
+            warnings.append("frase prohibida: " + phrase)
+    for page in pages:
+        if page.get("kind") == "quiz" and len(page.get("questions", [])) < 2:
+            warnings.append("quiz con menos de dos preguntas")
+    return warnings
+
+
+def log_lesson(question: str, lesson: dict, blocked: bool = False) -> None:
+    try:
+        LESSON_LOG.parent.mkdir(parents=True, exist_ok=True)
+        entry = {"ts": time.time(), "question": question[:300], "blocked": blocked,
+                 "warnings": audit(lesson), "lesson": lesson}
+        with LESSON_LOG.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        os.chmod(LESSON_LOG, 0o600)
+    except Exception:
+        pass
 
 
 FOLLOWUPS = {"si", "sí", "no", "dale", "contame", "contame mas", "contame más", "y", "ok",
@@ -230,15 +267,3 @@ async def generate(llm: DeepSeek, cfg: dict, question: str,
     except Exception as exc:
         log.warning("no se pudo generar la lección: %s", exc)
         return fallback(question)
-
-
-def log_lesson(question: str, lesson: dict, blocked: bool = False) -> None:
-    try:
-        LESSON_LOG.parent.mkdir(parents=True, exist_ok=True)
-        entry = {"ts": time.time(), "question": question[:300], "blocked": blocked,
-                 "lesson": lesson}
-        with LESSON_LOG.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        os.chmod(LESSON_LOG, 0o600)
-    except Exception:
-        pass

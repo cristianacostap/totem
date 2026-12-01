@@ -60,6 +60,20 @@ class LessonTest(unittest.TestCase):
         self.assertEqual(len(got["pages"]), 1)
         self.assertEqual(got["pages"][0]["text"], "Texto.")
 
+    def test_audit_flags_forbidden_and_missing(self):
+        raw = {"pages": [{"kind": "intro", "title": "X", "text": "Esto hace daño."}]}
+        got = lesson.clean(raw, "q")
+        warnings = lesson.audit(got)
+        self.assertTrue(any("frase prohibida" in w for w in warnings))
+        self.assertTrue(any("faltan páginas" in w for w in warnings))
+
+    def test_lookup_uses_previous_for_si(self):
+        history = [{"role": "user", "content": "¿Por qué el cielo es celeste?"},
+                   {"role": "assistant", "content": "Por la luz."}]
+        self.assertEqual(lesson._lookup_query("sí", history),
+                         "¿Por qué el cielo es celeste?")
+        self.assertEqual(lesson._lookup_query("Los mapas", history), "Los mapas")
+
 
 if __name__ == "__main__":
     unittest.main()

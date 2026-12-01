@@ -662,7 +662,7 @@ monitorees las próximas respuestas.»
 
 **Formato**
 
-- Cada pregunta se convierte en un libro de 5 a 7 páginas. El JSON tiene título, subtítulo y páginas
+- Cada pregunta se convierte en un libro de 5 a 8 páginas. El JSON tiene título, subtítulo y páginas
   con `kind`, `title`, `text`, `image_query` y, cuando corresponde, `questions` o `topics`.
 - Tipos de página: `intro` (qué es o por qué), `where` (dónde vive, con mapa), `food` (de qué se
   alimenta), `detail` (mecanismo o idea extra), `history` (quién lo estudió, contado como cuento),
@@ -696,9 +696,9 @@ monitorees las próximas respuestas.»
 
 **Verificación**
 
-- 41 tests unitarios. Lección real del picudo rojo: 7 páginas (intro, dónde, alimento, historia,
-  quiz, futuro, related), sin las frases prohibidas y con mapa. Lección del cielo: 7 páginas con
-  historia de Tyndall/Rayleigh y futuro sobre otros planetas.
+- 43 tests unitarios. Lección real del picudo rojo: 7 páginas (intro, dónde, alimento, historia,
+  quiz, futuro, related), sin las frases prohibidas y con mapa. Lección del cielo: 8 páginas con
+  historia de Rayleigh y futuro sobre otros planetas.
 - UI probada con un libro simulado a 1600×900 y con la lección real en la AIO: navegación, imagen,
   quiz interactivo, temas, seguimiento e inicio.
 - Pendiente de monitoreo: la calidad del mapa elegido por la búsqueda de imágenes y la exactitud de

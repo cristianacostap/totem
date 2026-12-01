@@ -10,7 +10,7 @@ historia, actividad y temas para seguir. Cada respuesta avanza una aventura adap
 ## Qué hace
 
 - Preguntas por texto o por voz (mantener `AltGr`), con transcripción antes de responder.
-- Cada pregunta se convierte en una lección ilustrada de 5 a 7 páginas: qué es o por qué pasa,
+- Cada pregunta se convierte en una lección ilustrada de 5 a 8 páginas: qué es o por qué pasa,
   dónde vive, de qué se alimenta, quién lo estudió, una actividad, una curiosidad de futuro y
   temas para seguir. Nada de respuestas de una sola frase.
 - La historia se cuenta como un cuento; la actividad es un quiz corto con opciones; el final
