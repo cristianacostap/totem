@@ -1,0 +1,40 @@
+name: Auto-aprobar PR del dueño
+
+# Se ejecuta desde la rama base (pull_request_target) y no hace checkout del
+# código del PR. Solo aprueba PRs creados por el dueño del repositorio; los PRs
+# de terceros siguen necesitando una revisión humana.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  approve:
+    if: "github.event.pull_request.user.login == github.repository_owner && !github.event.pull_request.draft"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const pull_number = context.payload.pull_request.number;
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {
+              owner, repo, pull_number
+            });
+            const already = reviews.some(
+              (review) => review.user && review.user.login === 'github-actions[bot]'
+                && review.state === 'APPROVED'
+            );
+            if (already) {
+              core.info('El PR ya tiene la aprobación automática.');
+              return;
+            }
+            await github.rest.pulls.createReview({
+              owner, repo, pull_number, event: 'APPROVE',
+              body: 'Aprobación automática: PR creado por el dueño del repositorio.'
+            });
+            core.info('PR aprobado automáticamente.');
