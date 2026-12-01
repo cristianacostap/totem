@@ -147,24 +147,20 @@ y se reaplica al cargar.
 
 ## Interfaz
 
-Todo el texto va en MAYÚSCULAS por CSS. En reposo: pregunta grande, campo con foco y tarjetas. En
-respuesta: pregunta, dos frases y una pregunta final. Clic en una imagen abre el visor; cualquier
-clic, sobre la imagen o fuera, lo cierra.
+Todo el texto va en MAYÚSCULAS por CSS. En reposo: pregunta grande, campo con foco y tarjetas.
+Cada respuesta es un libro de 5 a 7 páginas: título, texto, imagen lateral, navegación, quiz y
+temas para seguir. No hay respuestas de una sola frase.
 
-Al enviar una pregunta, la pregunta aparece de inmediato y donde iría la respuesta se ven tres
-puntos animados con «PENSANDO». El texto se revela recién cuando el audio está listo para sonar
-(`canplay`): texto y voz aparecen juntos. Si el TTS falla, el texto se muestra igual; si el audio
-no está listo en 30 s, se abandona la espera. Una pregunta nueva cancela la anterior.
-
-Si la respuesta termina en pregunta, aparece debajo un campo «ESCRIBÍ TU RESPUESTA». El cliente
-manda los últimos turnos como historial y el servidor los valida; un «sí» continúa el tema. El
-historial se reinicia al volver al inicio o cambiar de perfil. El botón de casa vuelve al reposo;
-el botón del avatar abre el panel de perfil.
+Al enviar una pregunta, aparece el título del libro y la primera página se prepara. El texto de
+cada página espera a que su audio esté listo (`canplay`): texto y voz aparecen juntos. Si el TTS
+falla, el texto se muestra igual; si el audio no está listo en 30 s, se abandona la espera. La
+página de actividad marca la opción correcta; la final muestra temas y un campo para preguntar.
+El botón de casa vuelve al reposo; el botón del avatar abre el panel de perfil.
 
 **Contenido**: las preguntas sobre qué come un animal se responden con el dato real, aunque nombren
 personas; no se bloquean por eso. Papá Noel, Santa Claus, Reyes Magos, Ratón Pérez y hada de los
 dientes tienen respuesta fija: cuentan la tradición, no confirman ni niegan y proponen hablarlo con
-los padres. Ver DECISIONS 25.
+los padres. Ver DECISIONS 25/26.
 
 ## Wi-Fi
 
@@ -186,6 +182,22 @@ lo informa y el resto sigue funcionando.
 
 La migración desde `wpa-ssid`/`wpa-psk` la hace `scripts/migrate-wifi-conf.sh`, con backup de
 `/etc/network/interfaces` y rollback si tras reiniciar networking no vuelve la IP y la ruta.
+
+## Lecciones
+
+    generador     app/lesson.py (JSON estricto, 5-7 páginas)
+    contexto      app/wiki.py (resumen de Wikipedia en español, opcional)
+    registro      ~/.cache/totem/lessons.jsonl (pregunta + lección + bloqueo)
+    páginas       intro, where, food, detail, history, quiz, future, related
+    imágenes      una image_query en inglés por página; /api/images busca y filtra
+
+Cada lección se valida antes de mostrar: si el JSON no cumple la forma, cae a una página de
+respaldo. La compuerta de salida revisa todo el texto en bloques de 1800 caracteres. El quiz
+marca la correcta en el navegador y no consume tokens. La última página propone temas y permite
+escribir otra pregunta; el historial de la conversación se manda al modelo.
+
+El mapa de una página `where` depende de la búsqueda de Wikimedia; la calidad y el idioma del mapa
+pueden variar y están en revisión.
 
 ## Imágenes y progreso
 

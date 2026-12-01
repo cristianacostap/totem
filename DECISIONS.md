@@ -651,3 +651,55 @@ responder cuando la respuesta termina en pregunta, recordando el contexto; y un 
 
 Verificado con 35 tests unitarios y el circuito de UI completo (perfil, cámara, nuevo perfil,
 seguimiento, inicio). El tótem quedó con el progreso del perfil existente intacto.
+
+## 26. Lecciones ilustradas por páginas — IMPLEMENTADOS (2026-12-01)
+
+Cristian: «las respuestas son muy cortas. cada respuesta debería ser como una pequeña historia...
+que tenga varias páginas que muestre imágenes... nada de "hace daño", nada de "¿querés que te
+cuente cómo lo espantan?". Tiene que ser más didáctico... un template... explicación para un chico
+de 6, historia de quién lo descubrió, actividades, futuro y temas relacionados. Quiero que
+monitorees las próximas respuestas.»
+
+**Formato**
+
+- Cada pregunta se convierte en un libro de 5 a 7 páginas. El JSON tiene título, subtítulo y páginas
+  con `kind`, `title`, `text`, `image_query` y, cuando corresponde, `questions` o `topics`.
+- Tipos de página: `intro` (qué es o por qué), `where` (dónde vive, con mapa), `food` (de qué se
+  alimenta), `detail` (mecanismo o idea extra), `history` (quién lo estudió, contado como cuento),
+  `quiz` (dos preguntas con opciones), `future` (curiosidad o conexión) y `related` (temas para
+  seguir).
+- El texto de cada página tiene entre 25 y 55 palabras. La historia evita fechas y nombres
+  inventados: si no hay certeza, cuenta cómo lo estudian los científicos.
+- Prohibido el lenguaje de plaga, daño, destrucción, exterminio y control; también cerrar con
+  «¿querés que te cuente...?». El quiz y los temas relacionados reemplazan esa muletilla.
+- Para el color del cielo se exige explicar moléculas del aire, no gotitas, polvo ni humo.
+
+**Generación y control**
+
+- `app/lesson.py` arma el prompt, pide JSON estricto, valida la forma y cae a una lección de una
+  página si el modelo falla. `app/wiki.py` trae un resumen de Wikipedia en español como contexto
+  para no inventar países, nombres ni fechas; si Wikipedia no responde, sigue sin contexto.
+- La compuerta de salida se aplica al texto completo de la lección, en bloques de 1800 caracteres.
+  La respuesta de fantasía sigue siendo una página fija y no consulta al modelo.
+- Cada lección se registra en `~/.cache/totem/lessons.jsonl` para revisar las próximas respuestas
+  y ajustar el prompt con uso real.
+
+**Lectura**
+
+- La pantalla es un libro: título, página, texto grande, imagen lateral, navegación anterior/
+  siguiente, puntos de página y contador. El texto de cada página espera a que su audio esté listo
+  y aparece junto con la voz.
+- La página de actividad muestra las dos preguntas con opciones y marca la correcta al responder.
+  La página final muestra los temas relacionados como botones y un campo para escribir otra
+  pregunta. El historial de la charla se conserva.
+- El botón de inicio vuelve al reposo y limpia la lección pendiente.
+
+**Verificación**
+
+- 41 tests unitarios. Lección real del picudo rojo: 7 páginas (intro, dónde, alimento, historia,
+  quiz, futuro, related), sin las frases prohibidas y con mapa. Lección del cielo: 7 páginas con
+  historia de Tyndall/Rayleigh y futuro sobre otros planetas.
+- UI probada con un libro simulado a 1600×900 y con la lección real en la AIO: navegación, imagen,
+  quiz interactivo, temas, seguimiento e inicio.
+- Pendiente de monitoreo: la calidad del mapa elegido por la búsqueda de imágenes y la exactitud de
+  algunos datos de historia. El registro de lecciones queda para revisar las próximas respuestas.
