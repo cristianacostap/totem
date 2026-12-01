@@ -39,6 +39,9 @@ Reglas:
   map (mapa y etapas), fuel (combustible), stars (estrellas y pistas).
 - Español rioplatense, palabras simples, sin emojis, sin marcas ni personajes reales.
 - Si es un capítulo nuevo, continuá la aventura anterior sin repetir la misma meta.
+- Los gustos son etiquetas literales del chico: cada una nombra algo concreto
+  (una serie, un juego, un animal, un personaje). Usá ese referente exacto y no
+  lo reemplaces por su género, rubro o una categoría parecida.
 """
 
 
@@ -101,7 +104,7 @@ async def new_quest(llm: DeepSeek, cfg: dict, *, question: str = "", previous: d
     fallback_quest = fallback(cfg, chapter)
     details = [
         f"Chico: {child.get('name') or 'sin nombre'}, {child.get('age', 6)} años.",
-        f"Gustos: {', '.join(interests) if interests else 'todavía no dijo ninguno'}.",
+        f"Gustos (tal como los nombró, no los reinterpretes): {', '.join(interests) if interests else 'todavía no dijo ninguno'}.",
         f"Capítulo: {chapter}.",
     ]
     if previous:

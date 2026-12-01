@@ -703,3 +703,28 @@ monitorees las próximas respuestas.»
   quiz interactivo, temas, seguimiento e inicio.
 - Pendiente de monitoreo: la calidad del mapa elegido por la búsqueda de imágenes y la exactitud de
   algunos datos de historia. El registro de lecciones queda para revisar las próximas respuestas.
+
+## 27. Gustos literales en el motor — IMPLEMENTADO (2026-12-01)
+
+Cristian: «¿por qué pusiste en gustos kpop cuando en realidad es "guerreras kpop"? Son cosas
+completamente diferentes. Una es un tipo de música, un género musical, las otras son unos dibujos
+animados para niños.»
+
+**Cambio**
+
+- `app/engine.py` suma una regla al prompt: los gustos son etiquetas literales del chico y cada una
+  nombra algo concreto (serie, juego, animal, personaje); no se reemplaza por su género, rubro o
+  una categoría parecida.
+- La línea de gustos del mensaje de usuario los marca como textuales: «Gustos (tal como los nombró,
+  no los reinterpretes)».
+- Perfil y presets no cambian: «GUERRERAS K-POP» se guarda y viaja tal cual. El error había sido del
+  resumen, no del dato.
+
+**Verificación**
+
+- 44 tests unitarios; el nuevo test comprueba que «GUERRERAS K-POP, MISTERIOS» llega verbatim al
+  modelo y que la regla viaja en el prompt de sistema.
+- Generación real con el modelo, dos capítulos con solo «GUERRERAS K-POP»: theme «GUERRERAS K-POP»
+  en ambos, metas «DESPERTAR LAS LUCES DEL ESCENARIO» y «DEVOLVER EL COLOR AL CIELO», sin desviarse
+  al género musical.
+- Deployado en el tótem: servicio activo y hash de `engine.py` idéntico al repo.

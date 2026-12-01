@@ -17,8 +17,10 @@ from app import engine, profile, story
 class FakeLLM:
     def __init__(self, raw: str):
         self.raw = raw
+        self.messages = None
 
     async def chat(self, messages, **kwargs):
+        self.messages = messages
         self.assert_json_mode = kwargs.get("json_mode", False)
         return self.raw
 
@@ -90,6 +92,16 @@ class EngineTest(unittest.TestCase):
         got = asyncio.run(engine.new_quest(FakeLLM("no es json"), {"child": {"name": "Luna"}}, chapter=1))
         self.assertTrue(got["goal"].startswith("LA AVENTURA DE LUNA"))
         self.assertEqual(got["surface"], "map")
+
+    def test_interests_reach_model_verbatim(self):
+        llm = FakeLLM(json.dumps(QUEST))
+        cfg = {"child": {"name": "Luna", "age": 6, "interests": ["GUERRERAS K-POP", "MISTERIOS"]}}
+        asyncio.run(engine.new_quest(llm, cfg, chapter=1))
+        system, user = llm.messages[0]["content"], llm.messages[1]["content"]
+        self.assertIn("GUERRERAS K-POP, MISTERIOS", user)
+        self.assertIn("no los reinterpretes", user)
+        self.assertIn("etiquetas literales", system)
+        self.assertIn("género", system)
 
 
 class ProfileTest(unittest.TestCase):
