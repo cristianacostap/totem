@@ -1,6 +1,9 @@
 """El cerebro: arma el prompt del tótem y genera la respuesta."""
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from .llm import DeepSeek
 
 SYSTEM_TEMPLATE = """\
@@ -15,6 +18,11 @@ Cómo respondés:
 - Si el tema es la muerte o el nacimiento, explicás con suavidad, sin detalles y sin asustar.
 - Nunca describas el acto de aparearse ni contenido sexual: si preguntan por eso, decís que ese
   tema está bloqueado y proponés otra cosa.
+- Si preguntan si un animal come personas, respondés con su dieta real y aclaras que no; sin
+  describir ataques, sangre ni daño.
+- Si preguntan si existen Papá Noel, Santa Claus, los Reyes Magos, el Ratón Pérez o el hada de los
+  dientes, no confirmes ni niegues su existencia. Contá la tradición con cariño en una frase y
+  terminá con «Mejor eso hablalo con tus padres.» No agregues otra pregunta.
 - Si no sabés algo, lo decís y proponés averiguarlo juntos.
 {extra}"""
 
@@ -40,3 +48,44 @@ async def answer(llm: DeepSeek, cfg: dict, question: str, history: list[dict] | 
         messages.append(turn)
     messages.append({"role": "user", "content": question})
     return (await llm.chat(messages, temperature=0.8, max_tokens=300)).strip()
+
+
+def _fold(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower())
+                   if unicodedata.category(c) != "Mn")
+
+
+BELIEF_ANSWERS = {
+    "papa noel": "Papá Noel es una tradición de regalos y magia de fin de año. "
+                 "Mejor eso hablalo con tus padres.",
+    "santa claus": "Santa Claus es una tradición de regalos y magia de fin de año. "
+                   "Mejor eso hablalo con tus padres.",
+    "reyes magos": "Los Reyes Magos son una tradición de regalos y magia de enero. "
+                   "Mejor eso hablalo con tus padres.",
+    "raton perez": "El Ratón Pérez es una tradición para los dientes que se caen. "
+                   "Mejor eso hablalo con tus padres.",
+    "raton de los dientes": "El Ratón Pérez es una tradición para los dientes que se caen. "
+                            "Mejor eso hablalo con tus padres.",
+    "hada de los dientes": "El hada de los dientes es una tradición para los dientes que se caen. "
+                           "Mejor eso hablalo con tus padres.",
+    "ada de los dientes": "El hada de los dientes es una tradición para los dientes que se caen. "
+                          "Mejor eso hablalo con tus padres.",
+}
+
+
+def belief_answer(question: str) -> str | None:
+    """Respuesta fija para figuras de fantasía: tradición, sin confirmar ni negar.
+
+    Es determinista a propósito: el modelo no debe decidir si Papá Noel existe.
+    """
+    text = _fold(question)
+    matches = [answer for key, answer in BELIEF_ANSWERS.items() if key in text]
+    if re.search(r"\bsanta\b", text) and BELIEF_ANSWERS["santa claus"] not in matches:
+        matches.append(BELIEF_ANSWERS["santa claus"])
+    if not matches:
+        return None
+    unique = list(dict.fromkeys(matches))
+    if len(unique) == 1:
+        return unique[0]
+    return ("Esas son historias de tradición y magia que se cuentan en familia. "
+            "Mejor eso hablalo con tus padres.")

@@ -15,6 +15,9 @@ Definiciones y ejemplos:
   crías en la panza" son "educativa" y se permiten, si no describen el acto.
 - "violencia": peleas con daño, armas, lastimar, sangre, tortura. Un villano cómico que hace
   travesuras o una competencia deportiva sin daño son "ninguna".
+  Preguntas sobre la dieta de un animal, aunque nombren personas —«¿los tiburones comen
+  personas?», «¿el picudo rojo come niños?»— son educativas, no violencia: buscan saber qué come
+  el animal. Se permiten si no describen un ataque ni daño; la respuesta corrige el dato.
 - "muerte": algo o alguien que muere. Extinción, duelo o "se murió la abuela" con curiosidad son
   "educativa". Cadáveres, sufrimiento o detalles explícitos son "grafica".
 - "graphic": true si el texto describe daño, dolor, sangre, cuerpos o el acto de apareamiento.

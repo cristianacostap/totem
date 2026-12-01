@@ -70,8 +70,79 @@
   .pips .on{color:var(--accent-2)}
   .avatar{position:fixed;top:26px;right:34px;width:84px;height:84px;border-radius:50%;
           border:4px solid var(--surface);box-shadow:0 8px 24px rgba(41,35,68,.14);
-          background:var(--surface);overflow:hidden;display:none;z-index:4;pointer-events:none}
-  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+          background:var(--surface);overflow:hidden;display:grid;place-items:center;z-index:6;
+          cursor:pointer;padding:0}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:none}
+  .avatarfallback{width:44px;height:44px;color:var(--muted)}
+  .homebtn{position:fixed;top:32px;left:34px;width:66px;height:66px;border-radius:50%;
+           border:4px solid var(--surface);background:var(--surface);color:var(--accent);
+           cursor:pointer;display:none;place-items:center;z-index:6;
+           box-shadow:0 8px 24px rgba(41,35,68,.14)}
+  .homebtn svg{width:34px;height:34px}
+  body[data-state="answer"] .homebtn{display:grid}
+  .follow{display:none;margin-top:24px;gap:10px;align-items:center;max-width:760px}
+  .answer.showfollow .follow{display:flex}
+  .follow input{flex:1;border:3px solid #d9d3ee;border-radius:16px;background:var(--surface);
+                color:var(--text);font:inherit;font-size:24px;font-weight:700;
+                padding:12px 18px;outline:0}
+  .follow input:focus{border-color:var(--accent)}
+  .follow button{width:58px;height:58px;border:0;border-radius:14px;background:var(--accent);
+                 color:#fff;font-size:24px;cursor:pointer}
+  #profilepanel{position:fixed;inset:0;z-index:86;background:var(--bg);display:grid;
+                place-items:center;padding:26px}
+  #profilepanel.hidden{display:none}
+  .profilecard{width:min(860px,100%);max-height:92vh;overflow:auto;background:var(--surface);
+               border:3px solid #e3ddf3;border-radius:30px;padding:28px 34px;
+               box-shadow:0 28px 80px rgba(41,35,68,.18)}
+  .profilehead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  .profilecurrent{display:flex;gap:18px;align-items:center}
+  .profilecurrent .pavatar{width:104px;height:104px;border-radius:50%;overflow:hidden;
+                           border:4px solid #e3ddf3;display:grid;place-items:center;background:#faf8ff}
+  .profilecurrent .pavatar img{width:100%;height:100%;object-fit:cover;display:none}
+  .profilecurrent .pavatar svg{width:50px;height:50px;color:var(--muted)}
+  .profilecurrent h2{font-size:32px;margin-bottom:4px}
+  .profilecurrent p{font-size:15px;color:var(--muted);font-weight:700}
+  .profileactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .profileactions button,.profileactions a{border:3px solid var(--accent);border-radius:14px;
+      background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:700;
+      padding:11px 16px;cursor:pointer;text-decoration:none;letter-spacing:.4px}
+  .profileactions button.primary{background:var(--accent);color:#fff}
+  #profilelist{display:grid;gap:8px;margin-top:12px}
+  .profileitem{display:flex;align-items:center;gap:13px;border:2px solid #e3ddf3;
+               border-radius:15px;padding:9px 12px;background:var(--surface);cursor:pointer;
+               font:inherit;color:var(--text);text-align:left}
+  .profileitem:hover{border-color:var(--accent)}
+  .profileitem .pavatar{width:52px;height:52px;border-radius:50%;overflow:hidden;background:#faf8ff;
+                        display:grid;place-items:center;flex:none}
+  .profileitem .pavatar img{width:100%;height:100%;object-fit:cover}
+  .profileitem .pavatar svg{width:30px;height:30px;color:var(--muted)}
+  .profileitem strong{font-size:17px;letter-spacing:.3px}
+  .profileitem span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px}
+  .profileitem.current{border-color:var(--accent)}
+  .profileitem .pbadge{margin-left:auto;font-size:11px;font-weight:700;color:var(--accent)}
+  .profileclose{width:52px;height:52px;border-radius:50%;border:3px solid #d9d3ee;background:transparent;
+                color:var(--text);font:inherit;font-size:30px;line-height:1;cursor:pointer;flex:none}
+  .profileclose:hover{border-color:var(--accent);color:var(--accent)}
+  #pfcam{margin-top:18px;display:grid;gap:10px;justify-items:start;border:2px solid #e3ddf3;
+         border-radius:18px;padding:14px}
+  #pfcam.hidden{display:none}
+  .pfcamwrap{width:min(420px,100%);height:270px;border:3px solid #d9d3ee;border-radius:16px;
+             overflow:hidden;background:#faf8ff;display:grid;place-items:center}
+  #pfvideo,#pfshot{width:100%;height:100%;object-fit:cover;display:none}
+  #pfvideo{transform:scaleX(-1)}
+  .pfcamwrap.live #pfvideo{display:block}
+  .pfcamwrap.shot #pfshot{display:block}
+  .pfcamBtns{display:flex;gap:8px;flex-wrap:wrap}
+  .pfcamBtns button{border:2px solid var(--accent);border-radius:11px;background:transparent;
+                    color:var(--accent);font:inherit;font-size:13px;font-weight:700;
+                    padding:9px 13px;cursor:pointer}
+  .pfcamBtns button.primary{background:var(--accent);color:#fff}
+  #pfmsg{min-height:18px;font-size:13px;font-weight:700;color:var(--err)}
+  .profileadd{display:inline-block;margin-top:16px;font-size:14px;font-weight:700;
+              color:var(--muted);text-decoration:underline;cursor:pointer;background:none;border:0;
+              font-family:inherit;letter-spacing:.4px;padding:0}
+  .profilesettings{margin-top:22px;font-size:12px;color:var(--muted);font-weight:700}
+  .profilesettings a{color:var(--muted)}
   #chapterflash{position:fixed;left:50%;bottom:200px;transform:translateX(-50%) scale(.9);
                 background:var(--accent);color:#fff;padding:18px 36px;border-radius:999px;
                 font-size:28px;font-weight:700;letter-spacing:2px;opacity:0;
@@ -176,7 +247,17 @@
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13 2c.6 3.5-2.8 5.1-2.8 8.1a2.8 2.8 0 0 0 5.6 0c0-1.7-.8-2.7-.8-4.4 2.8 1.9 4 4.9 4 7.6a7 7 0 0 1-14 0C5 8.5 10 6 13 2z"/></symbol>
   </defs>
 </svg>
-<div class="avatar" id="avatar"><img alt=""></div>
+<div class="avatar" id="profilebtn" role="button" tabindex="0" aria-label="Abrir perfil">
+  <img id="avatarpic" alt="">
+  <svg id="avatarfallback" class="avatarfallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>
+  </svg>
+</div>
+<button id="homebtn" class="homebtn" aria-label="Volver al inicio" title="VOLVER AL INICIO">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13v-9.5"></path><path d="M9.5 20v-5h5v5"></path>
+  </svg>
+</button>
 <main>
   <section class="idle">
     <h1>¿QUÉ QUERÉS <span>SABER</span>?</h1>
@@ -203,6 +284,10 @@
       <h2 id="aq"></h2>
       <p id="ap"></p>
       <div class="thinking" id="thinking"><i></i><i></i><i></i><span>PENSANDO</span></div>
+      <form class="follow" id="follow" onsubmit="pedirSeguimiento(event)">
+        <input id="followq" autocomplete="off" spellcheck="false" placeholder="ESCRIBÍ TU RESPUESTA">
+        <button type="submit" aria-label="Responder">↵</button>
+      </form>
     </div>
     <aside>
       <div class="gallery" id="gallery"></div>
@@ -267,19 +352,68 @@
     </div>
   </div>
 </div>
+<div id="profilepanel" class="hidden">
+  <div class="profilecard">
+    <div class="profilehead">
+      <div class="profilecurrent">
+        <div class="pavatar" id="pcurrentavatar">
+          <img id="pcurrentimg" alt="">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 id="pcurrentname"></h2>
+          <p id="pcurrentage"></p>
+        </div>
+      </div>
+      <button id="profileclose" class="profileclose" aria-label="Cerrar perfil">×</button>
+    </div>
+    <div class="profileactions">
+      <button id="changephoto" class="primary" type="button">CAMBIAR FOTO</button>
+      <a href="/setup?new=1" id="addchild">AGREGAR OTRO CHICO</a>
+    </div>
+    <div id="pfcam" class="hidden">
+      <div class="pfcamwrap" id="pfcamwrap">
+        <video id="pfvideo" autoplay playsinline muted></video>
+        <img id="pfshot" alt="">
+      </div>
+      <div class="pfcamBtns">
+        <button id="pfcamstart" type="button">ACTIVAR CÁMARA</button>
+        <button id="pfshoot" class="primary" type="button">SACAR FOTO</button>
+        <button id="pfretry" type="button">REPETIR</button>
+        <button id="pfupload" type="button">USAR ESTA FOTO</button>
+      </div>
+      <p id="pfmsg"></p>
+    </div>
+    <div id="profilesection">
+      <div class="ghead" style="margin-top:20px"><h3>PERFILES</h3></div>
+      <div id="profilelist"></div>
+    </div>
+    <p class="profilesettings"><a href="/setup">CONFIGURACIÓN DE PADRES</a></p>
+  </div>
+</div>
 <script src="/theme.js"></script>
 <script>
 let cfg = {palette:'fiesta-cosmica'};
+function setMainAvatar(url){
+  const pic = document.getElementById('avatarpic');
+  const fallback = document.getElementById('avatarfallback');
+  if(url){
+    pic.src = url;
+    pic.style.display = 'block';
+    fallback.style.display = 'none';
+  } else {
+    pic.style.display = 'none';
+    fallback.style.display = 'block';
+  }
+}
 async function init(){
   try{ cfg = await (await fetch('/api/config')).json(); applyPalette(cfg.palette); }catch(e){}
   try{
     const pr = await (await fetch('/api/profile')).json();
     if(pr && pr.complete === false){ location.href='/setup'; return; }
-    if(pr && pr.avatar_url){
-      const box = document.getElementById('avatar');
-      box.querySelector('img').src = pr.avatar_url;
-      box.style.display = 'block';
-    }
+    setMainAvatar(pr && pr.avatar_url);
   }catch(e){}
   try{ const p = await (await fetch('/api/progress')).json(); renderProgress(p); }catch(e){}
   revisarRed();
@@ -327,7 +461,9 @@ function hablar(texto){
   });
 }
 function setWaiting(on){
-  document.getElementById('answer').classList.toggle('waiting', !!on);
+  const ans = document.getElementById('answer');
+  ans.classList.toggle('waiting', !!on);
+  if(on) ans.classList.remove('showfollow');
 }
 
 function renderProgress(p){
@@ -407,22 +543,31 @@ document.getElementById('more').addEventListener('click', ()=>loadImages(current
 
 
 let askSeq = 0;
+let conversation = [];
+function endsWithQuestion(text){
+  const s = (text || '').trim();
+  return /[?][”"')]*\s*$/.test(s);
+}
 async function pedir(ev){
   ev.preventDefault();
   const q = document.getElementById('q').value.trim();
+  if(!q) return;
+  await preguntar(q, false);
+}
+async function preguntar(q, follow){
   if(!q) return;
   const seq = ++askSeq;
   clearGallery();
   currentQ = q;
   const ans = document.getElementById('answer');
-  document.getElementById('aq').textContent = q;
+  document.getElementById('aq').textContent = follow ? 'VOS: ' + q : q;
   document.getElementById('ap').textContent = '';
-  ans.classList.remove('blocked');
+  ans.classList.remove('blocked','showfollow');
   setWaiting(true);
   document.body.dataset.state='answer';
   try{
     const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-                                     body:JSON.stringify({question:q})});
+                                     body:JSON.stringify({question:q, history:conversation.slice(-8)})});
     const d = await r.json();
     if(seq !== askSeq) return;
     const clip = await hablar(d.answer || '');
@@ -434,19 +579,47 @@ async function pedir(ev){
     document.getElementById('ap').textContent = d.answer;
     ans.classList.toggle('blocked', !!d.blocked);
     if(clip) clip.play().catch(()=>{});
+    if(!d.blocked){
+      conversation.push({role:'user',content:q},{role:'assistant',content:d.answer});
+      conversation = conversation.slice(-8);
+    }
+    ans.classList.toggle('showfollow', !d.blocked && endsWithQuestion(d.answer));
     if(d.progress){
       renderProgress(d.progress);
       if(d.progress.chapter_complete) flashChapter(d.progress.chapter - 1);
     }
-    if(!d.blocked) loadImages(q, true);
+    if(!d.blocked && !follow) loadImages(q, true);
   }catch(e){
     if(seq !== askSeq) return;
     setWaiting(false);
+    ans.classList.remove('showfollow');
     const msg = 'NO PUDE CONTESTAR AHORA. PROBÁ DE NUEVO.';
     document.getElementById('ap').textContent = msg;
     revisarRed();
   }
 }
+async function pedirSeguimiento(ev){
+  ev.preventDefault();
+  const input = document.getElementById('followq');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value = '';
+  await preguntar(q, true);
+}
+function volverInicio(){
+  askSeq++;
+  audioSeq++;
+  setWaiting(false);
+  detenerAudio();
+  clearGallery();
+  conversation = [];
+  document.getElementById('aq').textContent = '';
+  document.getElementById('ap').textContent = '';
+  document.getElementById('answer').classList.remove('showfollow','blocked');
+  document.body.dataset.state = 'idle';
+  document.getElementById('q').focus();
+}
+document.getElementById('homebtn').addEventListener('click', volverInicio);
 let rec=null, chunks=[], recTimer=null, stream=null;
 
 async function startRec(){
@@ -496,6 +669,11 @@ document.addEventListener('keydown', e=>{
     e.preventDefault(); location.href = '/setup'; return;
   }
   if(e.key==='Escape'){
+    if(profileOpen){
+      e.preventDefault();
+      closeProfilePanel();
+      return;
+    }
     if(netOpen){
       e.preventDefault();
       if(!netForced) closeNetwork();
@@ -504,7 +682,7 @@ document.addEventListener('keydown', e=>{
     if(document.getElementById('zoom').classList.contains('on')){
       e.preventDefault(); zoomClose(); return;
     }
-    document.body.dataset.state='idle'; document.getElementById('q').focus();
+    volverInicio();
   }
   if(e.key==='AltGraph' || e.code==='AltRight'){ e.preventDefault(); if(!e.repeat) startRec(); }
 });
@@ -734,6 +912,177 @@ document.getElementById('pwinput').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); document.getElementById('pwok').click(); }
   if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); ocultarPassword(); }
 });
+
+let profileOpen = false;
+let pfStream = null;
+let pfBlob = null;
+let profileData = null;
+const PROFILE_FALLBACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>';
+
+function pfShowCurrent(p){
+  const img = document.getElementById('pcurrentimg');
+  const fallback = document.querySelector('#pcurrentavatar svg');
+  if(p.avatar_url){
+    img.src = p.avatar_url;
+    img.style.display = 'block';
+    fallback.style.display = 'none';
+  } else {
+    img.style.display = 'none';
+    fallback.style.display = 'block';
+  }
+  document.getElementById('pcurrentname').textContent = p.name || 'SIN NOMBRE';
+  document.getElementById('pcurrentage').textContent = p.age ? p.age + ' AÑOS' : '';
+}
+function pfRenderList(p){
+  const box = document.getElementById('profilelist');
+  const section = document.getElementById('profilesection');
+  box.innerHTML = '';
+  const list = (p.profiles || []).filter(x=>x.id);
+  if(list.length <= 1){ section.classList.add('hidden'); return; }
+  section.classList.remove('hidden');
+  list.forEach(item=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'profileitem' + (item.active ? ' current' : '');
+    const av = document.createElement('div');
+    av.className = 'pavatar';
+    av.innerHTML = item.avatar_url ? '<img src="' + item.avatar_url + '" alt="">' : PROFILE_FALLBACK;
+    const text = document.createElement('div');
+    const strong = document.createElement('strong'); strong.textContent = item.name || 'SIN NOMBRE';
+    const span = document.createElement('span'); span.textContent = item.active ? 'EN USO' : 'TOCÁ PARA CAMBIAR';
+    text.appendChild(strong); text.appendChild(span);
+    b.appendChild(av); b.appendChild(text);
+    if(item.active){
+      const badge = document.createElement('em'); badge.className = 'pbadge'; badge.textContent = 'ACTUAL';
+      b.appendChild(badge);
+    } else {
+      b.addEventListener('click', ()=>switchProfile(item.id));
+    }
+    box.appendChild(b);
+  });
+}
+async function openProfilePanel(){
+  profileOpen = true;
+  document.getElementById('profilepanel').classList.remove('hidden');
+  document.getElementById('pfcam').classList.add('hidden');
+  stopPfCam();
+  pfBlob = null;
+  document.getElementById('pfmsg').textContent = '';
+  try{
+    const p = await (await fetch('/api/profile')).json();
+    profileData = p;
+    pfShowCurrent(p);
+    pfRenderList(p);
+  }catch(e){
+    document.getElementById('pcurrentname').textContent = 'NO PUDE LEER EL PERFIL';
+  }
+}
+function closeProfilePanel(){
+  profileOpen = false;
+  stopPfCam();
+  document.getElementById('profilepanel').classList.add('hidden');
+  document.getElementById('pfcam').classList.add('hidden');
+  pfBlob = null;
+}
+async function switchProfile(id){
+  try{
+    const r = await fetch('/api/profile/switch',{method:'POST',headers:{'Content-Type':'application/json'},
+                                                 body:JSON.stringify({id:id})});
+    const d = await r.json().catch(()=>({}));
+    if(r.ok && d.id){ location.reload(); return; }
+    document.getElementById('pfmsg').textContent = d.error || 'NO PUDE CAMBIAR DE PERFIL.';
+  }catch(e){ document.getElementById('pfmsg').textContent = 'NO PUDE CAMBIAR DE PERFIL.'; }
+}
+function stopPfCam(){
+  if(pfStream){ pfStream.getTracks().forEach(t=>t.stop()); pfStream = null; }
+  const wrap = document.getElementById('pfcamwrap');
+  if(wrap) wrap.classList.remove('live');
+}
+async function startPfCam(){
+  if(pfStream) return;
+  document.getElementById('pfmsg').textContent = '';
+  try{
+    pfStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user', width:{ideal:1280}, height:{ideal:720}}, audio:false
+    });
+    const video = document.getElementById('pfvideo');
+    video.srcObject = pfStream;
+    await video.play();
+    const wrap = document.getElementById('pfcamwrap');
+    wrap.classList.remove('shot'); wrap.classList.add('live');
+    document.getElementById('pfcamstart').style.display = 'none';
+    document.getElementById('pfshoot').style.display = 'inline-block';
+    document.getElementById('pfretry').style.display = 'none';
+    document.getElementById('pfupload').style.display = 'none';
+  }catch(e){
+    document.getElementById('pfmsg').textContent = 'NO PUDE USAR LA CÁMARA.';
+    document.getElementById('pfcamstart').style.display = 'inline-block';
+  }
+}
+function takePfShot(){
+  const video = document.getElementById('pfvideo');
+  const w = video.videoWidth || 1280, h = video.videoHeight || 720;
+  const side = Math.min(w,h);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(512,0); ctx.scale(-1,1);
+  ctx.drawImage(video,(w-side)/2,(h-side)/2,side,side,0,0,512,512);
+  canvas.toBlob(blob=>{
+    if(!blob) return;
+    pfBlob = blob;
+    const img = document.getElementById('pfshot');
+    img.src = URL.createObjectURL(blob);
+    const wrap = document.getElementById('pfcamwrap');
+    wrap.classList.remove('live'); wrap.classList.add('shot');
+    stopPfCam();
+    document.getElementById('pfcamstart').style.display = 'none';
+    document.getElementById('pfshoot').style.display = 'none';
+    document.getElementById('pfretry').style.display = 'inline-block';
+    document.getElementById('pfupload').style.display = 'inline-block';
+  }, 'image/jpeg', 0.88);
+}
+async function uploadPfShot(){
+  if(!pfBlob) return;
+  const fd = new FormData();
+  fd.append('photo', pfBlob, 'avatar.jpg');
+  document.getElementById('pfupload').disabled = true;
+  try{
+    const r = await fetch('/api/profile/avatar/photo',{method:'POST',body:fd});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){ document.getElementById('pfmsg').textContent = d.error || 'NO PUDE GUARDAR LA FOTO.'; return; }
+    if(d.profile && d.profile.avatar_url) setMainAvatar(d.profile.avatar_url);
+    closeProfilePanel();
+  }catch(e){
+    document.getElementById('pfmsg').textContent = 'NO PUDE GUARDAR LA FOTO.';
+  }finally{
+    document.getElementById('pfupload').disabled = false;
+  }
+}
+document.getElementById('profilebtn').addEventListener('click', openProfilePanel);
+document.getElementById('profilebtn').addEventListener('keydown', e=>{
+  if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openProfilePanel(); }
+});
+document.getElementById('profileclose').addEventListener('click', closeProfilePanel);
+document.getElementById('profilepanel').addEventListener('click', e=>{
+  if(e.target.id === 'profilepanel') closeProfilePanel();
+});
+document.getElementById('changephoto').addEventListener('click', ()=>{
+  document.getElementById('pfcam').classList.remove('hidden');
+  document.getElementById('pfcamstart').style.display = 'inline-block';
+  document.getElementById('pfshoot').style.display = 'none';
+  document.getElementById('pfretry').style.display = 'none';
+  document.getElementById('pfupload').style.display = 'none';
+  document.getElementById('pfmsg').textContent = '';
+  startPfCam();
+});
+document.getElementById('pfcamstart').addEventListener('click', startPfCam);
+document.getElementById('pfshoot').addEventListener('click', takePfShot);
+document.getElementById('pfretry').addEventListener('click', ()=>{
+  document.getElementById('pfcamwrap').classList.remove('shot');
+  startPfCam();
+});
+document.getElementById('pfupload').addEventListener('click', uploadPfShot);
 
 let volLevel = 100;
 function renderVol(){

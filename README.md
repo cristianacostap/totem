@@ -20,9 +20,18 @@ imágenes con licencia. Cada respuesta avanza una aventura adaptada a sus gustos
   de visión que mira la imagen antes de mostrarla. Las imágenes ya vistas no se repiten.
 - Asistente de primer arranque: nombre, edad, gustos y avatar (foto de la cámara o uno de doce
   animales dibujados). La foto queda en la máquina.
+- Varios chicos en la misma casa: cada uno tiene perfil, avatar y progreso propios. El botón de
+  perfil permite cambiar de chico o sacarse otra foto; agregar un chico nuevo pide el código de
+  padres.
 - Código de padres para proteger la configuración. Desde el asistente se cambian el perfil, la
   clave de DeepSeek, la de Fish Audio, la voz y la paleta; las claves se guardan locales y la API
   nunca devuelve su valor.
+- Cuando la respuesta termina en una pregunta, aparece un campo para contestarle. El tótem
+  recuerda el intercambio anterior, así un «sí» continúa la charla en vez de empezar de cero.
+- Si preguntan por Papá Noel, Santa Claus, los Reyes Magos, el Ratón Pérez o el hada de los
+  dientes, no confirma ni niega: cuenta la tradición y propone hablarlo con los padres. Las
+  preguntas sobre qué come un animal se responden con el dato real, sin bloquearlas.
+- Botón de inicio para volver a la pantalla de preguntas desde una respuesta.
 - Panel de Wi-Fi: si no hay internet, muestra las redes disponibles y permite conectarse; con
   internet se puede cambiar de red, ver las guardadas y olvidarlas.
 - Voz: Fish Audio con caché en disco; el texto de la respuesta aparece recién cuando el audio está
@@ -72,14 +81,14 @@ el asistente de primer arranque; no hay una voz por defecto en el producto.
 ## Estructura
 
 ```
-app/            servidor FastAPI: cerebro, compuertas, motor, perfil, Wi-Fi
-ui/             pantalla del tótem, asistente y avatares SVG
+app/            servidor FastAPI: cerebro, compuertas, motor, perfiles, Wi-Fi
+ui/             pantalla del tótem, asistente, perfil y avatares SVG
 templates/      prompts de clasificación
-test/           pruebas unitarias del motor, el perfil y la red
+test/           pruebas del motor, el perfil, el cerebro y la red
 design/         paletas y maquetas
 scripts/        bootstrap del kiosco y migración de Wi-Fi
 deploy/         unidades systemd y arranque del kiosco (adaptar rutas)
-docs/RUNBOOK.md estado operativo de la máquina de referencia
+docs/RUNBOOK.md estado operativo de una instalación de referencia
 DECISIONS.md    decisiones de producto y sus consecuencias
 ```
 

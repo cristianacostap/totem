@@ -9,9 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 
-STATE = Path(os.path.expanduser("~/.cache/totem/state.json"))
+STATE_DIR = Path(os.path.expanduser("~/.cache/totem/state"))
+STATE_LEGACY = Path(os.path.expanduser("~/.cache/totem/state.json"))
+STATE = STATE_DIR / "p1.json"
+CURRENT_PROFILE = "p1"
 
 DEFAULT_QUEST = {
     "goal": "UNA GRAN AVENTURA",
@@ -32,6 +36,20 @@ DEFAULT = {
 }
 
 STEPS_TOTAL = 10
+
+
+def use_profile(profile_id: str | None) -> None:
+    """Cambia el archivo de progreso al del chico activo."""
+    global STATE, CURRENT_PROFILE
+    CURRENT_PROFILE = profile_id or "anon"
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    STATE = STATE_DIR / f"{CURRENT_PROFILE}.json"
+    if not STATE.exists() and CURRENT_PROFILE == "p1" and STATE_LEGACY.is_file():
+        shutil.copy2(STATE_LEGACY, STATE)
+
+
+def current_profile() -> str:
+    return CURRENT_PROFILE
 
 
 def configure(cfg: dict) -> None:

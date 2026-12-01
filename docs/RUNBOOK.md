@@ -71,18 +71,24 @@ generación, 1–1.8 s compuerta de salida.
 ## Asistente de padres
 
     URL             /setup (la raíz redirige si el perfil está incompleto)
-    perfil          ~/.cache/totem/profile.json
-    foto            ~/.cache/totem/avatar.jpg (512×512 JPEG; local)
+    perfiles        ~/.cache/totem/profiles.json (lista y perfil activo)
+    fotos           ~/.cache/totem/avatars/<id>.jpg (512×512 JPEG; local)
     íconos          ui/icons/*.svg — doce animales
     código          ~/.cache/totem/parent.json (PBKDF2, sal, 200 000 iteraciones)
     ajustes         ~/.cache/totem/settings.json
     claves          ~/.cache/totem/secrets.json (modo 600)
+    progreso        ~/.cache/totem/state/<id>.json
     reabrir         Ctrl+Shift+S o /setup
 
 El primer acceso pide crear un **código de padres** de 4 a 8 dígitos. Ese código protege toda la
-configuración: perfil del chico, gustos, avatar, claves de API, voz y paleta. La sesión dura 30
-minutos; al reiniciar el servicio se vuelve a pedir. Si el código se pierde, borrar
-`~/.cache/totem/parent.json` permite crear uno nuevo (hace falta acceso a la máquina).
+configuración: perfiles, claves de API, voz y paleta. La sesión dura 30 minutos; al reiniciar el
+servicio se vuelve a pedir. Si el código se pierde, borrar `~/.cache/totem/parent.json` permite
+crear uno nuevo (hace falta acceso a la máquina).
+
+Puede haber varios chicos: `profiles.json` guarda lista y activo, cada uno con su avatar y su
+archivo de progreso. El perfil viejo de una sola persona se migra a `p1` al arrancar. El botón del
+avatar abre el panel de perfil: cambiar de chico o sacarse otra foto no pide código; agregar un
+chico nuevo (`/setup?new=1`) o editar nombre y edad sí.
 
 Pasos del asistente: nombre y edad; gustos (opcional, hasta 6); avatar; conexión y voz. El avatar
 puede ser una foto de la cámara o uno de los doce animales. La cámara necesita el permiso de
@@ -95,9 +101,11 @@ para responder; Fish es opcional: sin él no hay voz ni transcripción.
 
 ## Motor de juego
 
-    estado          ~/.cache/totem/state.json
+    estado          ~/.cache/totem/state/<id>.json (uno por perfil)
     endpoints       GET /api/progress, GET /api/profile, POST /api/profile,
-                    POST /api/avatar/photo, POST /api/avatar/icon, GET /api/avatars
+                    POST /api/profile/new, POST /api/profile/switch,
+                    POST /api/avatar/photo, POST /api/avatar/icon,
+                    POST /api/profile/avatar/photo, POST /api/profile/avatar/icon
 
 El modelo genera la aventura al empezar cada capítulo: meta, superficie (`health` corazones,
 `map` estrellas, `fuel` gotas, `stars` estrellas), unidad, tema y antagonista. El motor no conoce
@@ -148,6 +156,16 @@ puntos animados con «PENSANDO». El texto se revela recién cuando el audio est
 (`canplay`): texto y voz aparecen juntos. Si el TTS falla, el texto se muestra igual; si el audio
 no está listo en 30 s, se abandona la espera. Una pregunta nueva cancela la anterior.
 
+Si la respuesta termina en pregunta, aparece debajo un campo «ESCRIBÍ TU RESPUESTA». El cliente
+manda los últimos turnos como historial y el servidor los valida; un «sí» continúa el tema. El
+historial se reinicia al volver al inicio o cambiar de perfil. El botón de casa vuelve al reposo;
+el botón del avatar abre el panel de perfil.
+
+**Contenido**: las preguntas sobre qué come un animal se responden con el dato real, aunque nombren
+personas; no se bloquean por eso. Papá Noel, Santa Claus, Reyes Magos, Ratón Pérez y hada de los
+dientes tienen respuesta fija: cuentan la tradición, no confirman ni niegan y proponen hablarlo con
+los padres. Ver DECISIONS 25.
+
 ## Wi-Fi
 
     backend     wpa_supplicant + wpa_cli, con sudo -n
@@ -173,9 +191,10 @@ La migración desde `wpa-ssid`/`wpa-psk` la hace `scripts/migrate-wifi-conf.sh`,
 
     GET  /api/images?q=<pregunta>&n=2   → {"images":[{url,full,credit,title}], "more": true|false}
     GET  /api/progress                  → {chapter,steps_done,steps_total,percent,goal,surface,unit,chapter_title}
-    estado   ~/.cache/totem/state.json
+    estado   ~/.cache/totem/state/<id>.json  (uno por perfil)
     caché    ~/.cache/totem/images  (servida en /img; las grandes como <clave>@full.jpg)
-    perfil   ~/.cache/totem/profile.json  (nombre, edad, gustos, avatar)
+    perfiles ~/.cache/totem/profiles.json  (nombre, edad, gustos, avatar, activo)
+    fotos    ~/.cache/totem/avatars/<id>.jpg
 
 La búsqueda usa Wikimedia Commons con una frase en inglés que genera el modelo. Wikimedia
 responde 403 a clientes Python por huella TLS: las llamadas y descargas van por `curl`.

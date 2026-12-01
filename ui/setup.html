@@ -354,6 +354,7 @@
 <script src="/theme.js"></script>
 <script>
 const PRESETS = ['DINOSAURIOS','GUERRERAS K-POP','ANIMALES','ESPACIO','SIRENAS','FÚTBOL','ARTE','MISTERIOS'];
+const NEW_MODE = new URLSearchParams(location.search).get('new') === '1';
 let step = 1;
 let interests = [];
 let iconChoice = null;
@@ -744,7 +745,19 @@ async function loadProfileAndSettings(){
     const se = await sr.json().catch(()=>({}));
     if(!sr.ok) throw new Error(se.error || 'ajustes');
     profileComplete = !!pr.complete;
-    applyProfile(pr);
+    if(NEW_MODE){
+      nameEl.value = '';
+      ageEl.value = 6;
+      interests = [];
+      photoBlob = null; iconChoice = null; existingAvatar = null;
+      renderChips();
+      $('shot').src = '';
+      $('camwrap').classList.remove('shot','live');
+      setBigAvatar(null);
+      document.querySelectorAll('.iconCard').forEach(c=>c.classList.remove('sel'));
+    } else {
+      applyProfile(pr);
+    }
     settings = se;
     selectedPalette = se.palette || selectedPalette;
     applyPalette(selectedPalette);
@@ -776,27 +789,28 @@ async function finish(){
   $('next').disabled = true;
   $('next').textContent = 'GUARDANDO…';
   try{
-    if(photoBlob){
-      const fd = new FormData();
-      fd.append('photo', photoBlob, 'avatar.jpg');
-      const r = await fetch('/api/avatar/photo', {method:'POST', headers:authHeaders(), body:fd});
-      const d = await r.json().catch(()=>({}));
-      if(r.status === 401) throw new Error('401');
-      if(!r.ok) throw new Error(d.error || 'foto');
-    }
     const body = {
       name: nameEl.value.trim(),
       age: parseInt(ageEl.value, 10),
       interests
     };
     if(iconChoice) body.avatar_icon = iconChoice;
-    const r = await fetch('/api/profile', {
+    const url = NEW_MODE ? '/api/profile/new' : '/api/profile';
+    const r = await fetch(url, {
       method:'POST', headers:authHeaders({'Content-Type':'application/json'}),
       body:JSON.stringify(body)
     });
     const d = await r.json().catch(()=>({}));
     if(r.status === 401) throw new Error('401');
     if(!r.ok) throw new Error(d.error || 'perfil');
+    if(photoBlob){
+      const fd = new FormData();
+      fd.append('photo', photoBlob, 'avatar.jpg');
+      const pr = await fetch('/api/avatar/photo', {method:'POST', headers:authHeaders(), body:fd});
+      const pd = await pr.json().catch(()=>({}));
+      if(pr.status === 401) throw new Error('401');
+      if(!pr.ok) throw new Error(pd.error || 'foto');
+    }
     await saveSettings(true);
     if(c1){
       const cr = await fetch('/api/parent/code', {

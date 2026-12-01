@@ -594,3 +594,60 @@ por github.»
   Eso evita ejecutar código no confiable con permisos de escritura.
 - El repositorio público se creó desde cero con un commit limpio. Un repositorio privado anterior
   quedó archivado como `totem-archive-private` para no exponer historia vieja.
+
+## 25. Dieta animal, fantasía, perfiles y continuidad — IMPLEMENTADOS (2026-12-01)
+
+Cristian: «hoy le pregunté "el picudo rojo come niños" y bloqueó el contenido. Lo correcto hubiera
+sido... no, ese insecto se alimenta de tal o cual cosa.» Además pidió una regla para Papá Noel,
+Reyes Magos y Ratón Pérez; varios perfiles con botón de perfil y cambio de foto; un campo para
+responder cuando la respuesta termina en pregunta, recordando el contexto; y un botón de inicio.
+
+**Dieta animal**
+
+- El prompt del clasificador distingue una pregunta de biología/alimentación de una descripción de
+  violencia. «¿El picudo rojo come niños?» es educativa: la respuesta corrige el dato, no bloquea.
+- El prompt del cerebro agrega la misma instrucción: si preguntan si un animal come personas,
+  responde con su dieta real y aclara que no, sin describir ataques.
+- Verificado en la AIO: la pregunta devolvió `blocked: false` y una respuesta del tipo «come
+  plantas, sobre todo palmeras; las personas no son su comida».
+
+**Fantasía**
+
+- `brain.belief_answer()` detecta Papá Noel, Santa Claus, Reyes Magos, Ratón Pérez y hada de los
+  dientes. Devuelve un texto fijo sobre la tradición y termina con «Mejor eso hablalo con tus
+  padres.», sin confirmar ni negar y sin pregunta final.
+- Es determinista: no pasa por el modelo ni por la compuerta de salida, porque el texto es fijo y
+  seguro. Si se nombran varias figuras, usa una respuesta genérica.
+- Verificado en la AIO con «¿Papá Noel existe?» y «¿Los Reyes Magos existen?».
+
+**Perfiles múltiples**
+
+- `profiles.json` guarda la lista y el activo; cada perfil tiene id, nombre, edad, gustos y avatar.
+  El perfil y el estado viejos (`profile.json` y `state.json`) se migran a `p1`, sin perder el
+  progreso.
+- El estado del juego vive en `state/<id>.json`: cambiar de chico cambia también su aventura.
+- El botón del avatar abre el panel de perfil: nombre, otros perfiles, cambio de foto y acceso a
+  la configuración de padres. Cambiar de perfil o sacarse una foto no pide código; agregar un
+  chico nuevo o editar nombre/edad sí.
+- Agregar un chico se hace desde `/setup?new=1`, que pide el código de padres y crea el perfil
+  nuevo activo.
+- Verificado con dos y tres perfiles, cambio de perfil, foto sin código y progreso distinto por
+  perfil; la migración conservó el estado existente.
+
+**Continuidad de la charla**
+
+- Si la respuesta termina en pregunta, aparece un campo «ESCRIBÍ TU RESPUESTA» debajo. Al enviar,
+  el cliente manda los últimos turnos como historial y el servidor los valida y los pasa al
+  modelo. Un «sí» continúa el tema anterior.
+- El historial es por pantalla: se reinicia al volver al inicio o al cambiar de perfil. El servidor
+  limita roles, longitud y cantidad de turnos.
+- Verificado con la AIO: después de una respuesta sobre el atardecer, un «sí» con historial produjo
+  una respuesta que continuaba el tema. La UI se probó con respuestas simuladas.
+
+**Inicio**
+
+- Botón de casa arriba a la izquierda en la pantalla de respuesta. Vuelve al reposo, cancela audio
+  y respuesta pendientes, limpia imágenes e historial y enfoca la pregunta.
+
+Verificado con 35 tests unitarios y el circuito de UI completo (perfil, cámara, nuevo perfil,
+seguimiento, inicio). El tótem quedó con el progreso del perfil existente intacto.

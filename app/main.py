@@ -24,6 +24,7 @@ cfg = load_config()
 settings_store.apply_to_config(cfg)
 profile.seed_from_config(cfg)
 profile.apply_to_config(cfg)
+story.use_profile(profile.active_id())
 story.configure(cfg)
 app = FastAPI(title="Tótem")
 
@@ -39,6 +40,20 @@ asr = FishASR(cfg)
 def parent_guard(x_parent_token: str | None = Header(default=None)) -> None:
     if not parent.valid(x_parent_token):
         raise HTTPException(status_code=401, detail="código de padres requerido")
+
+
+def clean_history(value) -> list[dict]:
+    if not isinstance(value, list):
+        return []
+    out = []
+    for turn in value[-6:]:
+        if not isinstance(turn, dict):
+            continue
+        role = turn.get("role")
+        content = str(turn.get("content") or "").strip()[:800]
+        if role in ("user", "assistant") and content:
+            out.append({"role": role, "content": content})
+    return out
 
 
 @app.get("/api/health")
@@ -124,7 +139,9 @@ async def set_settings(payload: dict, _: None = Depends(parent_guard)) -> JSONRe
 
 @app.get("/api/profile")
 async def get_profile() -> dict:
-    return profile.public()
+    data = profile.public()
+    data["profiles"] = profile.list_public()
+    return data
 
 
 @app.post("/api/profile")
@@ -134,9 +151,59 @@ async def set_profile(payload: dict, _: None = Depends(parent_guard)) -> JSONRes
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     profile.apply_to_config(cfg)
-    if child_changed:
+    active = profile.active_id()
+    if active and story.current_profile() != active:
+        story.use_profile(active)
+        story.reset()
+    elif child_changed:
         story.reset()
     return JSONResponse({"profile": profile.public(data), "reset": child_changed})
+
+
+@app.post("/api/profile/new")
+async def new_profile(payload: dict, _: None = Depends(parent_guard)) -> JSONResponse:
+    try:
+        data, _changed = profile.create_child(payload)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    profile.apply_to_config(cfg)
+    story.use_profile(data["id"])
+    story.reset()
+    story.configure(cfg)
+    return JSONResponse({"profile": profile.public(data), "progress": story.progress(),
+                         "profiles": profile.list_public()})
+
+
+@app.post("/api/profile/switch")
+async def switch_profile(payload: dict) -> JSONResponse:
+    data = profile.switch(str(payload.get("id") or ""))
+    if data is None:
+        return JSONResponse({"error": "perfil desconocido"}, status_code=404)
+    profile.apply_to_config(cfg)
+    story.use_profile(data["id"])
+    story.configure(cfg)
+    out = profile.public(data)
+    out["profiles"] = profile.list_public()
+    out["progress"] = story.progress()
+    return JSONResponse(out)
+
+
+@app.post("/api/profile/avatar/photo")
+async def child_avatar_photo(photo: UploadFile = File(...)) -> JSONResponse:
+    raw = await photo.read(profile.MAX_PHOTO + 1)
+    try:
+        data = profile.save_photo(raw)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse({"profile": profile.public(data)})
+
+
+@app.post("/api/profile/avatar/icon")
+async def child_avatar_icon(payload: dict) -> JSONResponse:
+    data = profile.set_icon(str(payload.get("id") or ""))
+    if data is None:
+        return JSONResponse({"error": "ícono desconocido"}, status_code=400)
+    return JSONResponse({"profile": profile.public(data)})
 
 
 @app.get("/api/avatars")
@@ -165,9 +232,19 @@ async def set_avatar_photo(photo: UploadFile = File(...),
 
 @app.get("/avatar")
 async def avatar_file() -> FileResponse:
-    if not profile.PHOTO.is_file():
+    path = profile.photo_path()
+    if not path.is_file():
         return JSONResponse({"error": "sin foto"}, status_code=404)
-    return FileResponse(profile.PHOTO, media_type="image/jpeg",
+    return FileResponse(path, media_type="image/jpeg",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/avatar/{profile_id}")
+async def avatar_file_for(profile_id: str) -> FileResponse:
+    path = profile.photo_path(profile_id)
+    if not path.is_file():
+        return JSONResponse({"error": "sin foto"}, status_code=404)
+    return FileResponse(path, media_type="image/jpeg",
                         headers={"Cache-Control": "no-store"})
 
 
@@ -196,22 +273,29 @@ async def ask(payload: dict) -> JSONResponse:
                              "timings": {"safety_in": round((time.perf_counter() - t0) * 1000)}})
     t1 = time.perf_counter()
 
-    try:
-        text = await brain.answer(llm, cfg, question)
-    except LLMError as exc:
-        return JSONResponse({"blocked": False, "answer": "NO PUDE PENSAR LA RESPUESTA AHORA.",
-                             "error": str(exc)}, status_code=502)
-    t2 = time.perf_counter()
+    history = clean_history(payload.get("history"))
+    belief = brain.belief_answer(question)
+    if belief:
+        text = belief
+        t2 = time.perf_counter()
+        t3 = t2
+    else:
+        try:
+            text = await brain.answer(llm, cfg, question, history=history)
+        except LLMError as exc:
+            return JSONResponse({"blocked": False, "answer": "NO PUDE PENSAR LA RESPUESTA AHORA.",
+                                 "error": str(exc)}, status_code=502)
+        t2 = time.perf_counter()
 
-    if not await safety.classify(llm, text, allow_empty=False):
-        return JSONResponse({
-            "blocked": True,
-            "answer": safety.BLOCK_MESSAGE,
-            "timings": {"safety_in": round((t1 - t0) * 1000),
-                        "brain": round((t2 - t1) * 1000),
-                        "safety_out": round((time.perf_counter() - t2) * 1000)},
-        })
-    t3 = time.perf_counter()
+        if not await safety.classify(llm, text, allow_empty=False):
+            return JSONResponse({
+                "blocked": True,
+                "answer": safety.BLOCK_MESSAGE,
+                "timings": {"safety_in": round((t1 - t0) * 1000),
+                            "brain": round((t2 - t1) * 1000),
+                            "safety_out": round((time.perf_counter() - t2) * 1000)},
+            })
+        t3 = time.perf_counter()
     state = story.advance(1)
     chapter_complete = bool(state.pop("chapter_complete", False))
     quest_ms = None
