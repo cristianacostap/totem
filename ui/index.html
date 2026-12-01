@@ -81,7 +81,7 @@
   .homebtn svg{width:34px;height:34px}
   body[data-state="answer"] .homebtn{display:grid}
   .follow{display:none;margin-top:24px;gap:10px;align-items:center;max-width:760px}
-  .answer.showfollow .follow{display:flex}
+  .book.showfollow .follow{display:flex}
   .follow input{flex:1;border:3px solid #d9d3ee;border-radius:16px;background:var(--surface);
                 color:var(--text);font:inherit;font-size:24px;font-weight:700;
                 padding:12px 18px;outline:0}
@@ -235,7 +235,68 @@
   .segs i:nth-child(4){height:30px}.segs i:nth-child(5){height:36px}
   .segs i.on{background:var(--accent-2)}
   body[data-state="answer"] .idle{display:none}
+  .book{width:min(1380px,100%);max-height:calc(100vh - 218px);overflow:auto;
+        display:flex;flex-direction:column;gap:14px;padding-right:6px}
+  .booktop{display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+           font-size:14px;font-weight:700;color:var(--muted);letter-spacing:1px}
+  #bookquestion{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%}
+  #bookcounter{white-space:nowrap;color:var(--accent)}
+  #booktitle{font-size:42px;line-height:1.08;letter-spacing:.3px;margin-top:2px}
+  #pagetitle{font-size:22px;color:var(--accent);font-weight:700;letter-spacing:1px;margin-top:2px}
+  #booksubtitle{font-size:18px;color:var(--muted);font-weight:700;line-height:1.35}
+  .bookbody{display:grid;grid-template-columns:1fr;gap:28px;align-items:start}
+  .book.withart .bookbody{grid-template-columns:1.4fr 1fr}
+  .booktext{font-size:31px;line-height:1.42;font-weight:700;min-height:100px}
+  .bookthinking{display:flex;align-items:center;gap:12px;color:var(--muted);
+                font-size:18px;letter-spacing:2px;padding-top:20px}
+  .bookthinking i{width:15px;height:15px;border-radius:50%;background:var(--accent);
+                  animation:think 1s infinite ease-in-out}
+  .bookthinking i:nth-child(2){animation-delay:.15s}
+  .bookthinking i:nth-child(3){animation-delay:.3s}
+  .bookart{display:none;min-width:0}
+  .book.withart .bookart{display:block}
+  .bookart figure{margin:0;background:var(--surface);border:3px solid #e3ddf3;border-radius:18px;padding:8px}
+  .bookart img{width:100%;max-height:330px;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in}
+  .bookart figcaption{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.25}
+  .bookart .artempty{font-size:13px;color:var(--muted);font-weight:700;padding:14px}
+  #bookquiz{display:grid;gap:9px;margin-top:4px}
+  .quizq{border:3px solid #e3ddf3;border-radius:18px;padding:11px 15px;background:var(--surface)}
+  .quizq h3{font-size:19px;line-height:1.25;margin-bottom:8px}
+  .quizopts{display:flex;gap:8px;flex-wrap:wrap}
+  .quizopts button{border:3px solid #d9d3ee;border-radius:12px;background:var(--surface);
+                   color:var(--text);font:inherit;font-size:17px;font-weight:700;
+                   padding:7px 12px;cursor:pointer}
+  .quizopts button:hover{border-color:var(--accent)}
+  .quizopts button.correct{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--surface))}
+  .quizopts button.wrong{border-color:var(--err);background:color-mix(in srgb,var(--err) 12%,var(--surface))}
+  .quizexp{margin-top:6px;font-size:13px;font-weight:700;color:var(--muted);min-height:16px}
+  .booknav{display:flex;align-items:center;justify-content:space-between;gap:16px;
+           margin-top:6px;padding-right:320px}
+  .booknav > button{width:52px;height:52px;border-radius:50%;border:3px solid #d9d3ee;
+                    background:var(--surface);color:var(--accent);font-size:28px;cursor:pointer}
+  .booknav > button:disabled{opacity:.3;cursor:default}
+  .bookdots{display:flex;gap:8px;align-items:center;justify-content:center;flex:1}
+  .bookdots button{width:11px;height:11px;border-radius:50%;border:0;background:#d9d3ee;padding:0;cursor:pointer}
+  .bookdots button.on{background:var(--accent);transform:scale(1.2)}
+  .booktopics{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+  .booktopics button{border:3px solid var(--accent);border-radius:999px;background:transparent;
+                     color:var(--accent);font:inherit;font-size:15px;font-weight:700;
+                     padding:8px 15px;cursor:pointer}
+  .booktopics button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
   body[data-state="answer"] .answer{display:grid}
+  @media (max-height:820px){
+    .book{max-height:calc(100vh - 190px)}
+    #booktitle{font-size:32px}
+    #pagetitle{font-size:18px}
+    #booksubtitle{font-size:14px}
+    .booktext{font-size:24px;line-height:1.35;min-height:100px}
+    .bookart img{max-height:230px}
+    .quizq h3{font-size:18px}
+    .quizopts button{font-size:16px;padding:7px 12px}
+    .booknav > button{width:44px;height:44px;font-size:24px}
+    .follow input{font-size:20px;padding:9px 14px}
+    .follow button{width:48px;height:48px}
+  }
 </style>
 </head>
 <body data-state="idle">
@@ -280,20 +341,29 @@
   </section>
 
   <section class="answer" id="answer">
-    <div>
-      <h2 id="aq"></h2>
-      <p id="ap"></p>
-      <div class="thinking" id="thinking"><i></i><i></i><i></i><span>PENSANDO</span></div>
+    <article class="book" id="book">
+      <div class="booktop">
+        <span id="bookquestion"></span>
+        <span id="bookcounter"></span>
+      </div>
+      <h2 id="booktitle"></h2>
+      <p id="booksubtitle"></p>
+      <h3 id="pagetitle"></h3>
+      <div class="bookbody">
+        <div class="booktext" id="booktext"></div>
+        <aside class="bookart" id="bookart"></aside>
+      </div>
+      <div id="bookquiz"></div>
+      <div class="booknav">
+        <button id="bookprev" type="button" aria-label="Página anterior">←</button>
+        <div class="bookdots" id="bookdots"></div>
+        <button id="booknext" type="button" aria-label="Página siguiente">→</button>
+      </div>
       <form class="follow" id="follow" onsubmit="pedirSeguimiento(event)">
-        <input id="followq" autocomplete="off" spellcheck="false" placeholder="ESCRIBÍ TU RESPUESTA">
-        <button type="submit" aria-label="Responder">↵</button>
+        <input id="followq" autocomplete="off" spellcheck="false" placeholder="ESCRIBÍ TU PREGUNTA">
+        <button type="submit" aria-label="Preguntar">↵</button>
       </form>
-    </div>
-    <aside>
-      <div class="gallery" id="gallery"></div>
-      <button class="more" id="more" style="display:none">MÁS IMÁGENES</button>
-      <span class="nomore" id="nomore">NO HAY MÁS IMÁGENES</span>
-    </aside>
+    </article>
   </section>
 </main>
 <footer>
@@ -490,16 +560,6 @@ function flashChapter(n){
   flashTimer = setTimeout(()=>el.classList.remove('on'), 2600);
 }
 
-let currentQ = '';
-const shownImgs = new Set();   // ninguna imagen se muestra dos veces en esta pantalla
-function clearGallery(){
-  const g=document.getElementById('gallery');
-  g.innerHTML=''; g.classList.remove('show');
-  document.getElementById('more').style.display='none';
-  document.getElementById('nomore').style.display='none';
-  document.getElementById('answer').classList.remove('withimg');
-  currentQ='';
-}
 function zoomOpen(src, credit){
   const z=document.getElementById('zoom');
   z.querySelector('img').src=src;
@@ -513,40 +573,155 @@ function zoomClose(){
   z.querySelector('.zcap').textContent='';
 }
 document.getElementById('zoom').addEventListener('click', zoomClose);
-async function loadImages(q, reset){
-  const gallery = document.getElementById('gallery');
-  const more = document.getElementById('more');
-  const nomore = document.getElementById('nomore');
-  const answer = document.getElementById('answer');
-  if(reset){ gallery.innerHTML=''; more.style.display='none'; nomore.style.display='none';
-             answer.classList.remove('withimg'); }
-  try{
-    const d = await (await fetch('/api/images?q='+encodeURIComponent(q)+'&n=2')).json();
-    const imgs = (d.images||[]).filter(im=>im && im.url && !shownImgs.has(im.url));
-    imgs.forEach(im=>{
-      shownImgs.add(im.url);
-      const fig=document.createElement('figure');
-      const img=document.createElement('img'); img.src=im.url; img.alt=''; img.draggable=false;
-      img.dataset.full=im.full||im.url; img.dataset.credit=im.credit||'';
-      img.addEventListener('click', ()=>zoomOpen(img.dataset.full, img.dataset.credit));
-      const cap=document.createElement('figcaption'); cap.textContent=im.credit||'';
-      fig.appendChild(img); fig.appendChild(cap); gallery.appendChild(fig);
-    });
-    if(gallery.children.length){ gallery.classList.add('show'); answer.classList.add('withimg'); }
-    const hay = imgs.length>0;
-    if(d.more && gallery.children.length){ more.style.display='inline-block'; }
-    else { more.style.display='none'; }
-    if(!reset && !hay){ nomore.style.display='block'; }
-  }catch(e){}
-}
-document.getElementById('more').addEventListener('click', ()=>loadImages(currentQ, false));
 
-
+const $b = id => document.getElementById(id);
 let askSeq = 0;
 let conversation = [];
-function endsWithQuestion(text){
-  const s = (text || '').trim();
-  return /[?][”"')]*\s*$/.test(s);
+let currentLesson = null;
+let pageIndex = 0;
+let pageSeq = 0;
+
+function bookThinkingHtml(){
+  return '<div class="bookthinking"><i></i><i></i><i></i><span>PREPARANDO LA PÁGINA</span></div>';
+}
+function resetBookView(){
+  const book = $b('book');
+  book.classList.remove('withart','showfollow','blocked');
+  ['bookquestion','booktitle','pagetitle','booksubtitle','bookcounter'].forEach(id=>$b(id).textContent='');
+  $b('booktext').innerHTML='';
+  $b('bookart').innerHTML='';
+  $b('bookquiz').innerHTML='';
+  $b('bookdots').innerHTML='';
+  $b('bookprev').disabled=true;
+  $b('booknext').disabled=true;
+  document.querySelector('.booknav').classList.add('hidden');
+}
+function updateBookNav(){
+  if(!currentLesson){ return; }
+  const total = currentLesson.pages.length;
+  $b('bookcounter').textContent = total > 1 ? 'PÁGINA ' + (pageIndex+1) + ' DE ' + total : '';
+  $b('bookprev').disabled = pageIndex <= 0;
+  $b('booknext').disabled = pageIndex >= total - 1;
+  document.querySelector('.booknav').classList.toggle('hidden', total <= 1);
+  const dots = $b('bookdots');
+  dots.innerHTML = '';
+  if(total <= 1) return;
+  currentLesson.pages.forEach((_page, i)=>{
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = i === pageIndex ? 'on' : '';
+    d.setAttribute('aria-label', 'Ir a la página ' + (i+1));
+    d.addEventListener('click', ()=>renderPage(i));
+    dots.appendChild(d);
+  });
+}
+function loadPageImage(page, token){
+  if(!page.image_query){ $b('book').classList.remove('withart'); return; }
+  const book = $b('book'), art = $b('bookart');
+  book.classList.add('withart');
+  art.innerHTML = '<div class="artempty">BUSCANDO UNA IMAGEN…</div>';
+  fetch('/api/images?q=' + encodeURIComponent(page.image_query) + '&n=1')
+    .then(r=>r.json())
+    .then(d=>{
+      if(token !== pageSeq) return;
+      const im = (d.images || [])[0];
+      if(!im || !im.url){ book.classList.remove('withart'); art.innerHTML=''; return; }
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = im.url; img.alt=''; img.draggable=false;
+      img.dataset.full = im.full || im.url;
+      img.dataset.credit = im.credit || '';
+      img.addEventListener('click', ()=>zoomOpen(img.dataset.full, img.dataset.credit));
+      const cap = document.createElement('figcaption');
+      cap.textContent = [page.image_caption, im.credit].filter(Boolean).join(' · ');
+      fig.appendChild(img); fig.appendChild(cap); art.innerHTML=''; art.appendChild(fig);
+    })
+    .catch(()=>{ if(token === pageSeq){ book.classList.remove('withart'); art.innerHTML=''; } });
+}
+function renderQuiz(page, token){
+  const box = $b('bookquiz');
+  box.innerHTML = '';
+  (page.questions || []).forEach(q=>{
+    const card = document.createElement('div');
+    card.className = 'quizq';
+    const title = document.createElement('h3');
+    title.textContent = q.question;
+    const opts = document.createElement('div');
+    opts.className = 'quizopts';
+    const exp = document.createElement('div');
+    exp.className = 'quizexp';
+    q.options.forEach((option, index)=>{
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = option;
+      btn.addEventListener('click', ()=>{
+        if(card.dataset.answered) return;
+        card.dataset.answered = '1';
+        card.querySelectorAll('.quizopts button').forEach((b, j)=>{
+          b.disabled = true;
+          if(j === q.answer) b.classList.add('correct');
+        });
+        if(index !== q.answer) btn.classList.add('wrong');
+        exp.textContent = q.explanation || (index === q.answer ? '¡Muy bien!' : 'Casi. La respuesta correcta está marcada.');
+      });
+      opts.appendChild(btn);
+    });
+    card.appendChild(title); card.appendChild(opts); card.appendChild(exp);
+    box.appendChild(card);
+  });
+}
+function renderTopics(page, token){
+  const box = $b('bookquiz');
+  const wrap = document.createElement('div');
+  wrap.className = 'booktopics';
+  (page.topics || []).forEach(topic=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = topic;
+    btn.addEventListener('click', ()=>preguntar(topic, true));
+    wrap.appendChild(btn);
+  });
+  box.appendChild(wrap);
+  $b('book').classList.add('showfollow');
+}
+function renderPageExtras(page, token){
+  if(token !== pageSeq) return;
+  if(page.questions) renderQuiz(page, token);
+  if(page.topics) renderTopics(page, token);
+  if(page.kind === 'related') $b('book').classList.add('showfollow');
+}
+function renderPage(index){
+  if(!currentLesson) return;
+  const pages = currentLesson.pages || [];
+  if(index < 0 || index >= pages.length) return;
+  pageIndex = index;
+  const page = pages[index];
+  const token = ++pageSeq;
+  audioSeq++;
+  detenerAudio();
+  $b('pagetitle').textContent = page.title || '';
+  $b('booksubtitle').textContent = index === 0 ? (currentLesson.subtitle || '') : '';
+  $b('booktext').innerHTML = bookThinkingHtml();
+  $b('bookart').innerHTML = '';
+  $b('bookquiz').innerHTML = '';
+  $b('book').classList.remove('withart','showfollow');
+  updateBookNav();
+  loadPageImage(page, token);
+  hablar(page.text || '').then(clip=>{
+    if(token !== pageSeq){ try { if(clip) clip.pause(); } catch(e){} return; }
+    $b('booktext').textContent = page.text || '';
+    if(clip) clip.play().catch(()=>{});
+    renderPageExtras(page, token);
+  });
+}
+function showBook(lesson, q){
+  currentLesson = lesson;
+  pageIndex = 0;
+  $b('bookquestion').textContent = q;
+  $b('booktitle').textContent = lesson.title || 'UNA LECTURA';
+  $b('booksubtitle').textContent = lesson.subtitle || '';
+  $b('booktitle').style.display = '';
+  renderPage(0);
 }
 async function pedir(ev){
   ev.preventDefault();
@@ -557,44 +732,40 @@ async function pedir(ev){
 async function preguntar(q, follow){
   if(!q) return;
   const seq = ++askSeq;
-  clearGallery();
-  currentQ = q;
-  const ans = document.getElementById('answer');
-  document.getElementById('aq').textContent = follow ? 'VOS: ' + q : q;
-  document.getElementById('ap').textContent = '';
-  ans.classList.remove('blocked','showfollow');
-  setWaiting(true);
-  document.body.dataset.state='answer';
+  resetBookView();
+  document.body.dataset.state = 'answer';
+  $b('bookquestion').textContent = follow ? 'VOS: ' + q : q;
+  $b('booktitle').textContent = 'PREPARANDO TU LIBRO';
+  $b('pagetitle').textContent = '';
+  $b('booksubtitle').textContent = '';
+  $b('booktext').innerHTML = bookThinkingHtml();
+  $b('book').classList.remove('blocked');
   try{
     const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
                                      body:JSON.stringify({question:q, history:conversation.slice(-8)})});
     const d = await r.json();
     if(seq !== askSeq) return;
-    const clip = await hablar(d.answer || '');
-    if(seq !== askSeq || document.body.dataset.state !== 'answer'){
-      try { if(clip) clip.pause(); } catch(e){}
-      return;
+    let lesson = d.lesson;
+    if(!lesson){
+      lesson = {title:'RESPUESTA', subtitle:'', pages:[{kind:'intro', title:'RESPUESTA',
+                text:d.answer || 'No pude contestar ahora.'}]};
     }
-    setWaiting(false);
-    document.getElementById('ap').textContent = d.answer;
-    ans.classList.toggle('blocked', !!d.blocked);
-    if(clip) clip.play().catch(()=>{});
+    if(d.blocked) $b('book').classList.add('blocked');
     if(!d.blocked){
-      conversation.push({role:'user',content:q},{role:'assistant',content:d.answer});
+      const first = (lesson.pages && lesson.pages[0] && lesson.pages[0].text) || '';
+      conversation.push({role:'user',content:q},
+                        {role:'assistant',content:(lesson.title || '') + '. ' + first});
       conversation = conversation.slice(-8);
     }
-    ans.classList.toggle('showfollow', !d.blocked && endsWithQuestion(d.answer));
     if(d.progress){
       renderProgress(d.progress);
       if(d.progress.chapter_complete) flashChapter(d.progress.chapter - 1);
     }
-    if(!d.blocked && !follow) loadImages(q, true);
+    showBook(lesson, follow ? 'VOS: ' + q : q);
   }catch(e){
     if(seq !== askSeq) return;
-    setWaiting(false);
-    ans.classList.remove('showfollow');
-    const msg = 'NO PUDE CONTESTAR AHORA. PROBÁ DE NUEVO.';
-    document.getElementById('ap').textContent = msg;
+    showBook({title:'NO PUDE CONTESTAR', subtitle:'',
+              pages:[{kind:'intro', title:'OTRA VEZ', text:'NO PUDE CONTESTAR AHORA. PROBÁ DE NUEVO.'}]}, q);
     revisarRed();
   }
 }
@@ -608,18 +779,19 @@ async function pedirSeguimiento(ev){
 }
 function volverInicio(){
   askSeq++;
+  pageSeq++;
   audioSeq++;
   setWaiting(false);
   detenerAudio();
-  clearGallery();
   conversation = [];
-  document.getElementById('aq').textContent = '';
-  document.getElementById('ap').textContent = '';
-  document.getElementById('answer').classList.remove('showfollow','blocked');
+  currentLesson = null;
+  resetBookView();
   document.body.dataset.state = 'idle';
   document.getElementById('q').focus();
 }
 document.getElementById('homebtn').addEventListener('click', volverInicio);
+document.getElementById('bookprev').addEventListener('click', ()=>{ if(pageIndex > 0) renderPage(pageIndex - 1); });
+document.getElementById('booknext').addEventListener('click', ()=>{ if(currentLesson && pageIndex < currentLesson.pages.length - 1) renderPage(pageIndex + 1); });
 let rec=null, chunks=[], recTimer=null, stream=null;
 
 async function startRec(){

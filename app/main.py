@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import brain, engine, images, network, parent, profile, safety, settings_store, story
+from . import brain, engine, images, lesson as lessons, network, parent, profile, safety, settings_store, story
 from .config import load_config
 from .llm import DeepSeek, LLMError
 from .stt import ASRError, FishASR
@@ -264,38 +264,51 @@ async def ask(payload: dict) -> JSONResponse:
     if not question:
         return JSONResponse({"error": "pregunta vacía"}, status_code=400)
     if llm is None:
-        return JSONResponse({"blocked": False, "answer": "EL TÓTEM NO TIENE CEREBRO CONFIGURADO.",
+        page = lessons.single_page("SIN CEREBRO", "EL TÓTEM NO TIENE CEREBRO CONFIGURADO.")
+        return JSONResponse({"blocked": False, "lesson": page, "answer": page["pages"][0]["text"],
                              "error": "sin clave"}, status_code=500)
 
     t0 = time.perf_counter()
     if not await safety.classify(llm, question, allow_empty=True):
-        return JSONResponse({"blocked": True, "answer": safety.BLOCK_MESSAGE,
+        page = lessons.single_page("CONTENIDO BLOQUEADO", safety.BLOCK_MESSAGE)
+        return JSONResponse({"blocked": True, "lesson": page, "answer": safety.BLOCK_MESSAGE,
                              "timings": {"safety_in": round((time.perf_counter() - t0) * 1000)}})
     t1 = time.perf_counter()
 
     history = clean_history(payload.get("history"))
     belief = brain.belief_answer(question)
     if belief:
-        text = belief
+        lesson = lessons.single_page("UNA TRADICIÓN", belief)
+        blocked = False
         t2 = time.perf_counter()
         t3 = t2
     else:
-        try:
-            text = await brain.answer(llm, cfg, question, history=history)
-        except LLMError as exc:
-            return JSONResponse({"blocked": False, "answer": "NO PUDE PENSAR LA RESPUESTA AHORA.",
-                                 "error": str(exc)}, status_code=502)
+        lesson = await lessons.generate(llm, cfg, question, history=history)
         t2 = time.perf_counter()
-
-        if not await safety.classify(llm, text, allow_empty=False):
-            return JSONResponse({
-                "blocked": True,
-                "answer": safety.BLOCK_MESSAGE,
-                "timings": {"safety_in": round((t1 - t0) * 1000),
-                            "brain": round((t2 - t1) * 1000),
-                            "safety_out": round((time.perf_counter() - t2) * 1000)},
-            })
+        gate_text = lessons.text_for_gate(lesson)
+        allowed = True
+        for i in range(0, len(gate_text), 1800):
+            if not await safety.classify(llm, gate_text[i:i + 1800], allow_empty=False):
+                allowed = False
+                break
+        if not allowed:
+            lesson = lessons.single_page("CONTENIDO BLOQUEADO", safety.BLOCK_MESSAGE)
+            blocked = True
+        else:
+            blocked = False
         t3 = time.perf_counter()
+
+    lessons.log_lesson(question, lesson, blocked=blocked)
+    if blocked:
+        return JSONResponse({
+            "blocked": True,
+            "lesson": lesson,
+            "answer": lesson["pages"][0]["text"],
+            "timings": {"safety_in": round((t1 - t0) * 1000),
+                        "lesson": round((t2 - t1) * 1000),
+                        "safety_out": round((t3 - t2) * 1000)},
+        })
+
     state = story.advance(1)
     chapter_complete = bool(state.pop("chapter_complete", False))
     quest_ms = None
@@ -307,7 +320,7 @@ async def ask(payload: dict) -> JSONResponse:
         quest_ms = round((time.perf_counter() - q0) * 1000)
     state["chapter_complete"] = chapter_complete
     timings = {"safety_in": round((t1 - t0) * 1000),
-               "brain": round((t2 - t1) * 1000),
+               "lesson": round((t2 - t1) * 1000),
                "safety_out": round((t3 - t2) * 1000),
                "total": round((time.perf_counter() - t0) * 1000)}
     if quest_ms is not None:
@@ -315,7 +328,8 @@ async def ask(payload: dict) -> JSONResponse:
 
     return JSONResponse({
         "blocked": False,
-        "answer": text,
+        "lesson": lesson,
+        "answer": lesson["pages"][0]["text"],
         "progress": state,
         "timings": timings,
     })
