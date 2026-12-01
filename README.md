@@ -89,6 +89,12 @@ DECISIONS.md    decisiones de producto y sus consecuencias
 .venv/bin/python -m unittest discover -s test -p 'test_*.py'
 ```
 
+## Contribuir
+
+Todos los cambios a `main` entran por Pull Request y necesitan una aprobación. Los PR creados
+por el dueño del repositorio se aprueban automáticamente; los de terceros los revisa el dueño.
+Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE). Copyright (c) 2026 Cristian Acosta.
