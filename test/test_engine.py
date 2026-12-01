@@ -96,9 +96,16 @@ class ProfileTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.store = Path(self.tmp.name) / "profile.json"
-        self.photo = Path(self.tmp.name) / "avatar.jpg"
-        for name, value in (("STORE", self.store), ("PHOTO", self.photo)):
+        base = Path(self.tmp.name)
+        values = {
+            "STORE": base / "profiles.json",
+            "LEGACY_STORE": base / "profile.json",
+            "PHOTOS": base / "avatars",
+            "LEGACY_PHOTO": base / "avatar.jpg",
+            "STATE_LEGACY": base / "state.json",
+            "STATE_DIR": base / "state",
+        }
+        for name, value in values.items():
             patcher = mock.patch.object(profile, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -113,17 +120,43 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(data["age"], 12)
         self.assertEqual(data["interests"], ["Dinos", "espacio"])
         self.assertEqual(data["avatar"], {"kind": "icon", "id": "zorro"})
+        self.assertEqual(profile.public()["complete"], True)
 
     def test_empty_name_rejected(self):
         with self.assertRaises(ValueError):
             profile.update_child({"name": "...", "age": 7})
 
     def test_unknown_icon_rejected(self):
+        profile.update_child({"name": "Luna", "age": 7})
         self.assertIsNone(profile.set_icon("../zorro"))
 
     def test_photo_must_be_an_image(self):
+        profile.update_child({"name": "Luna", "age": 7})
         with self.assertRaises(ValueError):
             profile.save_photo(b"not an image")
+
+    def test_multiple_profiles_and_switch(self):
+        profile.update_child({"name": "Luna", "age": 7})
+        other, _ = profile.create_child({"name": "Mateo", "age": 9, "interests": ["espacio"]})
+        self.assertNotEqual(other["id"], "p1")
+        self.assertEqual(profile.active_id(), other["id"])
+        self.assertEqual(profile.load()["name"], "Mateo")
+        self.assertEqual(len(profile.list_public()), 2)
+        profile.switch("p1")
+        self.assertEqual(profile.load()["name"], "Luna")
+        self.assertTrue(profile.list_public()[0]["active"])
+
+    def test_valid_photo_is_saved_for_active_profile(self):
+        from PIL import Image
+        import io
+        profile.update_child({"name": "Luna", "age": 7})
+        buf = io.BytesIO()
+        Image.new("RGB", (800, 600), "blue").save(buf, "JPEG")
+        data = profile.save_photo(buf.getvalue())
+        self.assertEqual(data["avatar"], {"kind": "photo"})
+        path = profile.photo_path()
+        self.assertTrue(path.is_file())
+        self.assertTrue(profile.avatar_url(data).startswith("/avatar/p1"))
 
 
 if __name__ == "__main__":
