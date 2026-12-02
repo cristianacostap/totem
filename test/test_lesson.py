@@ -74,6 +74,20 @@ class LessonTest(unittest.TestCase):
                          "¿Por qué el cielo es celeste?")
         self.assertEqual(lesson._lookup_query("Los mapas", history), "Los mapas")
 
+    def test_prompt_requires_cause_for_extinct_animals(self):
+        self.assertIn("una página detail explica esa causa", lesson.SYSTEM)
+        self.assertIn("extinguieron o murieron no es violencia", lesson.SYSTEM)
+        self.assertIn("«extinción» o «se extinguieron»", lesson.SYSTEM)
+        self.assertIn("¿por qué no hay dinosaurios?", lesson.SYSTEM)
+
+    def test_clean_keeps_eight_pages_when_adding_related(self):
+        raw = {"pages": [{"kind": "detail", "title": f"P{i}", "text": "Texto."}
+                         for i in range(8)]}
+        got = lesson.clean(raw, "q")
+        self.assertIsNotNone(got)
+        self.assertEqual(len(got["pages"]), 8)
+        self.assertEqual(got["pages"][-1]["kind"], "related")
+
 
 if __name__ == "__main__":
     unittest.main()

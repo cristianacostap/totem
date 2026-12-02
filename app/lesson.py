@@ -56,6 +56,15 @@ Reglas de contenido:
   inventes fechas ni nombres.
 - La página where nombra al menos dos países o regiones concretas. No alcanza con decir «muchos
   países» o «lugares cálidos».
+- La lección responde la pregunta del chico. Si la pregunta pide una causa («¿por qué...?»,
+  «¿cómo...?»), una página detail explica esa causa con el mecanismo simple; no alcanza con
+  contar qué es, dónde está o de qué se alimenta.
+- Si el tema es un ser vivo que ya no existe, incluí una página detail que explique por qué no
+  está hoy (extinción, meteorito, cambios del clima o caza, según corresponda). Usá la palabra
+  «extinción» o «se extinguieron». Decir que se extinguieron o murieron no es violencia: contalo
+  con calma, sin detalles crudos.
+- Por ejemplo, para «¿por qué no hay dinosaurios?», la página detail cuenta el meteorito y los
+  cambios del planeta que hicieron que se extinguieran.
 - Cada página empieza con una idea nueva; no repitas la definición de la página anterior.
 - Cada página tiene entre 25 y 55 palabras. El texto se lee en voz alta.
 - No inventes mecanismos. Para el color del cielo, explicá que la luz rebota en las moléculas
@@ -71,8 +80,9 @@ Reglas de contenido:
   niegues: contá la tradición y terminá con «Mejor eso hablalo con tus padres.».
 - Las image_query van en INGLÉS, son concretas y visuales; para un mapa pedí un distribution map.
 - No inventes imágenes, marcas ni personas reales.
-- Usá 5 a 8 páginas. Para seres vivos incluí where y food; para otros temas usá detail o donde
-  haga falta. Siempre incluí intro, history, quiz, future y related.
+- Usá 5 a 8 páginas. Para seres vivos que existen hoy incluí where y food; para seres extintos
+  o preguntas de causa incluí detail; para otros temas usá donde haga falta. Siempre incluí
+  intro, history, quiz, future y related.
 """
 
 
@@ -163,6 +173,8 @@ def clean(raw: dict | None, question: str) -> dict | None:
     title = _clean_text(raw.get("title"), 60) or _clean_text(question, 60) or "UNA LECCIÓN"
     subtitle = _clean_text(raw.get("subtitle"), 100)
     if not any(p["kind"] == "related" for p in pages):
+        if len(pages) >= 8:
+            pages = pages[:7]
         pages.append({"kind": "related", "title": "PARA SEGUIR",
                       "text": "¿Te gustaría saber más sobre este tema?",
                       "topics": ["Otra pregunta", "Los animales", "El espacio"]})
