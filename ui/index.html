@@ -80,7 +80,8 @@
            box-shadow:0 8px 24px rgba(41,35,68,.14)}
   .homebtn svg{width:34px;height:34px}
   body[data-state="answer"] .homebtn{display:grid}
-  .follow{display:none;margin-top:24px;gap:10px;align-items:center;max-width:760px}
+  .follow{display:none;margin-top:24px;gap:10px;align-items:center;
+          max-width:min(760px,calc(100% - 300px))}
   .book.showfollow .follow{display:flex}
   .follow input{flex:1;border:3px solid #d9d3ee;border-radius:16px;background:var(--surface);
                 color:var(--text);font:inherit;font-size:24px;font-weight:700;
@@ -235,9 +236,13 @@
   .segs i:nth-child(4){height:30px}.segs i:nth-child(5){height:36px}
   .segs i.on{background:var(--accent-2)}
   body[data-state="answer"] .idle{display:none}
-  .book{width:min(1380px,100%);max-height:calc(100vh - 218px);overflow:auto;
+  body[data-state="answer"] .book{padding-left:54px}
+  .book{width:min(1380px,100%);max-height:calc(100vh - 218px);overflow:hidden;
         display:flex;flex-direction:column;gap:14px;padding-right:6px}
+  .bookscroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;
+              gap:14px;padding-right:6px}
   .booktop{display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+           padding:0 110px 0 38px;
            font-size:14px;font-weight:700;color:var(--muted);letter-spacing:1px}
   #bookquestion{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%}
   #bookcounter{white-space:nowrap;color:var(--accent)}
@@ -271,10 +276,16 @@
   .quizopts button.wrong{border-color:var(--err);background:color-mix(in srgb,var(--err) 12%,var(--surface))}
   .quizexp{margin-top:6px;font-size:13px;font-weight:700;color:var(--muted);min-height:16px}
   .booknav{display:flex;align-items:center;justify-content:space-between;gap:16px;
-           margin-top:6px;padding-right:320px}
-  .booknav > button{width:52px;height:52px;border-radius:50%;border:3px solid #d9d3ee;
-                    background:var(--surface);color:var(--accent);font-size:28px;cursor:pointer}
-  .booknav > button:disabled{opacity:.3;cursor:default}
+           margin-top:2px;padding:8px 300px 8px 0;
+           background:linear-gradient(to top,var(--bg) 78%,transparent)}
+  .booknav > button{display:flex;align-items:center;justify-content:center;gap:12px;
+                    min-width:210px;height:74px;padding:0 26px;border-radius:999px;
+                    border:4px solid var(--accent);background:var(--surface);
+                    color:var(--accent);font:inherit;font-size:19px;font-weight:700;
+                    letter-spacing:1.5px;cursor:pointer}
+  .booknav > button svg{width:34px;height:34px;flex:none}
+  #booknext{background:var(--accent);color:#fff}
+  .booknav > button:disabled{opacity:.35;cursor:default}
   .bookdots{display:flex;gap:8px;align-items:center;justify-content:center;flex:1}
   .bookdots button{width:11px;height:11px;border-radius:50%;border:0;background:#d9d3ee;padding:0;cursor:pointer}
   .bookdots button.on{background:var(--accent);transform:scale(1.2)}
@@ -293,7 +304,8 @@
     .bookart img{max-height:230px}
     .quizq h3{font-size:18px}
     .quizopts button{font-size:16px;padding:7px 12px}
-    .booknav > button{width:44px;height:44px;font-size:24px}
+    .booknav > button{min-width:170px;height:62px;font-size:16px;padding:0 18px}
+    .booknav > button svg{width:28px;height:28px}
     .follow input{font-size:20px;padding:9px 14px}
     .follow button{width:48px;height:48px}
   }
@@ -342,6 +354,7 @@
 
   <section class="answer" id="answer">
     <article class="book" id="book">
+      <div class="bookscroll" id="bookscroll">
       <div class="booktop">
         <span id="bookquestion"></span>
         <span id="bookcounter"></span>
@@ -354,15 +367,22 @@
         <aside class="bookart" id="bookart"></aside>
       </div>
       <div id="bookquiz"></div>
-      <div class="booknav">
-        <button id="bookprev" type="button" aria-label="Página anterior">←</button>
-        <div class="bookdots" id="bookdots"></div>
-        <button id="booknext" type="button" aria-label="Página siguiente">→</button>
       </div>
       <form class="follow" id="follow" onsubmit="pedirSeguimiento(event)">
         <input id="followq" autocomplete="off" spellcheck="false" placeholder="ESCRIBÍ TU PREGUNTA">
         <button type="submit" aria-label="Preguntar">↵</button>
       </form>
+      <div class="booknav">
+        <button id="bookprev" type="button" aria-label="Página anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+          <span>ANTERIOR</span>
+        </button>
+        <div class="bookdots" id="bookdots"></div>
+        <button id="booknext" type="button" aria-label="Página siguiente">
+          <span>SIGUIENTE</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+        </button>
+      </div>
     </article>
   </section>
 </main>
@@ -495,39 +515,64 @@ function setQ(t){ const i=document.getElementById('q'); i.value=t; i.focus(); }
 
 let audio = null;
 let audioSeq = 0;
+const speechCache = new Map();
+const clipCache = new Map();
 function detenerAudio(){
-  try { if (audio) { audio.pause(); audio = null; } } catch(e){}
+  try { if (audio) { audio.pause(); audio.currentTime = 0; audio = null; } } catch(e){}
+}
+function speechUrl(texto){
+  const key = texto || '';
+  let req = speechCache.get(key);
+  if(!req){
+    req = fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},
+                             body:JSON.stringify({text:texto})})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => (d && d.url) ? d.url : null)
+      .catch(() => null);
+    speechCache.set(key, req);
+    req.then(url => { if(!url && speechCache.get(key) === req) speechCache.delete(key); });
+  }
+  return req;
+}
+function clipFor(url){
+  let req = clipCache.get(url);
+  if(!req){
+    req = new Promise(resolve => {
+      const clip = new Audio(url);
+      clip.preload = 'auto';
+      let done = false;
+      const finish = value => { if(done) return; done = true; resolve(value); };
+      clip.addEventListener('canplay', () => finish(clip), {once:true});
+      clip.addEventListener('error', () => finish(null), {once:true});
+      try { clip.load(); } catch(e){}
+      if(clip.readyState >= 3) finish(clip);
+    });
+    clipCache.set(url, req);
+    req.then(clip => { if(!clip && clipCache.get(url) === req) clipCache.delete(url); });
+  }
+  return req;
+}
+function preloadSpeech(texto){
+  return speechUrl(texto).then(url => url ? clipFor(url) : null).catch(() => null);
 }
 function hablar(texto){
-  return new Promise(resolve=>{
+  return new Promise(resolve => {
     const mySeq = ++audioSeq;
     detenerAudio();
     let settled = false;
-    const ctl = new AbortController();
-    const timer = setTimeout(()=>{ try{ ctl.abort(); }catch(e){} finish(null); }, 30000);
-    const finish = (a) => {
+    const finish = a => {
       if(settled) return;
       settled = true; clearTimeout(timer); resolve(a);
     };
-    fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},
-                        body:JSON.stringify({text:texto}), signal:ctl.signal})
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if(!d || !d.url){ finish(null); return; }
+    const timer = setTimeout(() => finish(null), 30000);
+    speechUrl(texto).then(url => {
+      if(!url || mySeq !== audioSeq){ finish(null); return; }
+      return clipFor(url).then(clip => {
         if(mySeq !== audioSeq){ finish(null); return; }
-        const clip = new Audio(d.url);
-        clip.preload = 'auto';
-        const ready = () => {
-          if(settled) return;
-          if(mySeq !== audioSeq){ finish(null); return; }
-          audio = clip;
-          finish(clip);
-        };
-        clip.addEventListener('canplay', ready, {once:true});
-        clip.addEventListener('error', () => finish(null), {once:true});
-        try { clip.load(); } catch(e){}
-        if(clip.readyState >= 3) ready();
-      }).catch(() => finish(null));
+        audio = clip;
+        finish(clip);
+      });
+    }).catch(() => finish(null));
   });
 }
 function setWaiting(on){
@@ -580,6 +625,7 @@ let conversation = [];
 let currentLesson = null;
 let pageIndex = 0;
 let pageSeq = 0;
+let warmSeq = 0;
 
 function bookThinkingHtml(){
   return '<div class="bookthinking"><i></i><i></i><i></i><span>PREPARANDO LA PÁGINA</span></div>';
@@ -615,28 +661,42 @@ function updateBookNav(){
     dots.appendChild(d);
   });
 }
+const imageCache = new Map();
+function pageImage(query){
+  let req = imageCache.get(query);
+  if(!req){
+    req = fetch('/api/images?q=' + encodeURIComponent(query) + '&n=1')
+      .then(r => r.json())
+      .then(d => (d.images || [])[0] || null)
+      .catch(() => null);
+    imageCache.set(query, req);
+    req.then(im => { if(!im && imageCache.get(query) === req) imageCache.delete(query); });
+  }
+  return req;
+}
+function warmNextImage(index){
+  const pages = (currentLesson && currentLesson.pages) || [];
+  const page = pages[index];
+  if(page && page.image_query) pageImage(page.image_query);
+}
 function loadPageImage(page, token){
   if(!page.image_query){ $b('book').classList.remove('withart'); return; }
   const book = $b('book'), art = $b('bookart');
   book.classList.add('withart');
   art.innerHTML = '<div class="artempty">BUSCANDO UNA IMAGEN…</div>';
-  fetch('/api/images?q=' + encodeURIComponent(page.image_query) + '&n=1')
-    .then(r=>r.json())
-    .then(d=>{
-      if(token !== pageSeq) return;
-      const im = (d.images || [])[0];
-      if(!im || !im.url){ book.classList.remove('withart'); art.innerHTML=''; return; }
-      const fig = document.createElement('figure');
-      const img = document.createElement('img');
-      img.src = im.url; img.alt=''; img.draggable=false;
-      img.dataset.full = im.full || im.url;
-      img.dataset.credit = im.credit || '';
-      img.addEventListener('click', ()=>zoomOpen(img.dataset.full, img.dataset.credit));
-      const cap = document.createElement('figcaption');
-      cap.textContent = [page.image_caption, im.credit].filter(Boolean).join(' · ');
-      fig.appendChild(img); fig.appendChild(cap); art.innerHTML=''; art.appendChild(fig);
-    })
-    .catch(()=>{ if(token === pageSeq){ book.classList.remove('withart'); art.innerHTML=''; } });
+  pageImage(page.image_query).then(im=>{
+    if(token !== pageSeq) return;
+    if(!im || !im.url){ book.classList.remove('withart'); art.innerHTML=''; return; }
+    const fig = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = im.url; img.alt=''; img.draggable=false;
+    img.dataset.full = im.full || im.url;
+    img.dataset.credit = im.credit || '';
+    img.addEventListener('click', ()=>zoomOpen(img.dataset.full, img.dataset.credit));
+    const cap = document.createElement('figcaption');
+    cap.textContent = [page.image_caption, im.credit].filter(Boolean).join(' · ');
+    fig.appendChild(img); fig.appendChild(cap); art.innerHTML=''; art.appendChild(fig);
+  }).catch(()=>{ if(token === pageSeq){ book.classList.remove('withart'); art.innerHTML=''; } });
 }
 function renderQuiz(page, token){
   const box = $b('bookquiz');
@@ -699,20 +759,39 @@ function renderPage(index){
   const token = ++pageSeq;
   audioSeq++;
   detenerAudio();
+  const scroller = $b('bookscroll');
+  if(scroller) scroller.scrollTop = 0;
   $b('pagetitle').textContent = page.title || '';
   $b('booksubtitle').textContent = index === 0 ? (currentLesson.subtitle || '') : '';
-  $b('booktext').innerHTML = bookThinkingHtml();
+  $b('booktext').textContent = page.text || '';
   $b('bookart').innerHTML = '';
   $b('bookquiz').innerHTML = '';
   $b('book').classList.remove('withart','showfollow');
   updateBookNav();
   loadPageImage(page, token);
+  warmNextImage(index + 1);
+  renderPageExtras(page, token);
   hablar(page.text || '').then(clip=>{
     if(token !== pageSeq){ try { if(clip) clip.pause(); } catch(e){} return; }
-    $b('booktext').textContent = page.text || '';
-    if(clip) clip.play().catch(()=>{});
-    renderPageExtras(page, token);
+    if(clip){
+      try { clip.currentTime = 0; } catch(e){}
+      clip.play().catch(()=>{});
+    }
   });
+}
+function warmSpeech(from){
+  const seq = ++warmSeq;
+  const lesson = currentLesson;
+  if(!lesson) return;
+  const pending = (lesson.pages || []).slice(from).filter(p=>p && p.text);
+  let cursor = 0;
+  const worker = async () => {
+    while(seq === warmSeq && cursor < pending.length){
+      const page = pending[cursor++];
+      await preloadSpeech(page.text);
+    }
+  };
+  worker(); worker();
 }
 function showBook(lesson, q){
   currentLesson = lesson;
@@ -722,6 +801,7 @@ function showBook(lesson, q){
   $b('booksubtitle').textContent = lesson.subtitle || '';
   $b('booktitle').style.display = '';
   renderPage(0);
+  warmSpeech(1);
 }
 async function pedir(ev){
   ev.preventDefault();
@@ -732,6 +812,11 @@ async function pedir(ev){
 async function preguntar(q, follow){
   if(!q) return;
   const seq = ++askSeq;
+  warmSeq++;
+  detenerAudio();
+  imageCache.clear();
+  speechCache.clear();
+  clipCache.clear();
   resetBookView();
   document.body.dataset.state = 'answer';
   $b('bookquestion').textContent = follow ? 'VOS: ' + q : q;
@@ -781,8 +866,12 @@ function volverInicio(){
   askSeq++;
   pageSeq++;
   audioSeq++;
+  warmSeq++;
   setWaiting(false);
   detenerAudio();
+  imageCache.clear();
+  speechCache.clear();
+  clipCache.clear();
   conversation = [];
   currentLesson = null;
   resetBookView();

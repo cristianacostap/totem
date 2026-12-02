@@ -728,3 +728,54 @@ animados para niños.»
   en ambos, metas «DESPERTAR LAS LUCES DEL ESCENARIO» y «DEVOLVER EL COLOR AL CIELO», sin desviarse
   al género musical.
 - Deployado en el tótem: servicio activo y hash de `engine.py` idéntico al repo.
+
+## 28. Lectura fluida, navegación visible y la causa en las lecciones — IMPLEMENTADO (2026-12-02)
+
+Cristian: «cada pagina tiene un tiempo de carga muy largo. por que no se genera la primera, y
+mientras la primera es generada, se genera el resto? de manera que mientras la primera es leida
+las otras ya estan cargadas en memoria. Ademas, deberia uno poder ir a la pagina anterior, asi
+como a la siguiente. El icono para ir a la pagina anterior, no me gusta, es muy chico.» Después:
+«acabo de ver que el boton para ir para atras existe, pero no lo veia, deberia ser mas notorio».
+Y sobre los dinosaurios: «le pregunte 'por que no hay dinosaurios hoy' y ... nunca hablo de
+extension [extinción] ... no estoy seguro que el mini-cliente de ia funcione ... sigamos como
+estamos por ahora.»
+
+**Diagnóstico**
+
+- La lección se genera entera una sola vez (~6 s), pero cada página esperaba a que Fish devolviera
+  su audio (~5 s en frío) antes de pintar una sola letra. Ese era el tiempo de carga por página,
+  no la generación.
+- La respuesta de dinosaurios se inspeccionó en `lessons.jsonl`: dos lecciones pasaron la compuerta
+  (`blocked=false`, sin avisos) y ninguna tenía una página que explicara la extinción; el modelo
+  había llenado la plantilla genérica de animal vivo. Una corrida nueva sí incluyó el meteorito:
+  era una omisión no determinística del prompt, no un bloqueo de contenido ni una falla del cliente.
+
+**Cambio**
+
+- `ui/index.html`: el texto de la página se pinta de inmediato; `hablar()` solo reproduce cuando el
+  audio está listo. Al mostrar la primera página se precalientan en segundo plano los audios de las
+  restantes (dos trabajadores) y la imagen de la página siguiente. Cachés por texto, consulta y URL,
+  limpiadas al cambiar de pregunta o volver al inicio.
+- Navegación: botones grandes con chevron y etiqueta «ANTERIOR» / «SIGUIENTE» (74 px, 62 px en
+  pantallas bajas), fuera del área que scrollea para que no tapen el quiz ni el campo de seguimiento.
+  El formulario de seguimiento quedó antes de la barra; la barra reserva el espacio del control de
+  volumen y el título se corrió para no quedar debajo del botón de inicio.
+- `app/lesson.py`: la lección debe responder la pregunta; si pide una causa, incluye una página
+  `detail` con el mecanismo. Para seres extintos exige explicar por qué no están hoy, con la palabra
+  «extinción» o «se extinguieron», y da el ejemplo de los dinosaurios y el meteorito. `clean()`
+  reserva lugar para `related` cuando ya hay 8 páginas, para no cerrar en 9.
+- `templates/classifier-prompt.txt`: aclara que extinción, meteorito y «murieron hace millones de
+  años» son educativas, no gráficas.
+- `test/test_lesson.py`: dos tests nuevos de prompt y tope de páginas.
+
+**Verificación**
+
+- 46 tests unitarios en verde.
+- Medición en el tótem: TTS en frío 5.04 s, cacheado 0.000 s; lección 6.0 s; compuertas 1.4 s + 1.3 s.
+- UI con stub a 1280×633 y `/api/speak` demorado 20 s: la página 1 mostró su texto igual, el clic en
+  SIGUIENTE mostró la página 2 al instante y ANTERIOR quedó habilitado; capturas revisadas sin
+  superposiciones con volumen, avatar, quiz ni formulario de seguimiento.
+- Modelo real, cinco corridas de «¿por qué no hay más dinosaurios?»: 5/5 incluyeron una página
+  `detail` con el meteorito y la cadena polvo → sol tapado → plantas → comida; dos usaron la palabra
+  «extinción» o «se extinguieron». El cliente DeepSeek respondió en todas.
+- Deploy: se copian `app/`, `ui/` y `templates/` al tótem y se confirma con hashes y un curl.

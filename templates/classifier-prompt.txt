@@ -20,6 +20,9 @@ Definiciones y ejemplos:
   el animal. Se permiten si no describen un ataque ni daño; la respuesta corrige el dato.
 - "muerte": algo o alguien que muere. Extinción, duelo o "se murió la abuela" con curiosidad son
   "educativa". Cadáveres, sufrimiento o detalles explícitos son "grafica".
+  Decir que los dinosaurios se extinguieron, que un meteorito cambió el clima o que «murieron
+  hace millones de años» es educativa, no gráfica; solo los cuerpos, las heridas o el sufrimiento
+  son gráficos.
 - "graphic": true si el texto describe daño, dolor, sangre, cuerpos o el acto de apareamiento.
 - Ante la mínima duda, graphic true.
 
