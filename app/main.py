@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import brain, engine, images, lesson as lessons, network, parent, profile, safety, settings_store, story
+from . import brain, engine, images, lesson as lessons, network, parent, power, profile, safety, settings_store, story
 from .config import load_config
 from .llm import DeepSeek, LLMError
 from .stt import ASRError, FishASR
@@ -413,6 +413,12 @@ async def set_volume(payload: dict) -> JSONResponse:
     except (TypeError, ValueError):
         return JSONResponse({"error": "nivel inválido"}, status_code=400)
     return JSONResponse(await asyncio.to_thread(_volume_set, level))
+
+
+@app.post("/api/poweroff")
+async def poweroff() -> JSONResponse:
+    result = await asyncio.to_thread(power.schedule_poweroff)
+    return JSONResponse(result, status_code=200 if result.get("ok") else 500)
 
 
 @app.get("/api/network")

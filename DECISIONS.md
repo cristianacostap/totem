@@ -779,3 +779,29 @@ estamos por ahora.»
   `detail` con el meteorito y la cadena polvo → sol tapado → plantas → comida; dos usaron la palabra
   «extinción» o «se extinguieron». El cliente DeepSeek respondió en todas.
 - Deploy: se copian `app/`, `ui/` y `templates/` al tótem y se confirma con hashes y un curl.
+
+## 29. Botón de apagado visible y confirmado — IMPLEMENTADO (2026-12-08)
+
+Cristian: «nos falta un botón de apagar! que tiene que estar visible en todo momento en la GUI. y al
+presionar debería preguntar, "Seguro que quiere apagar" y si apreta que sí, que se apague.»
+
+**Cambio**
+
+- `ui/power.js`: botón fijo «APAGAR» en la esquina superior derecha, inyectado en `ui/index.html`
+  y `ui/setup.html`, por encima de las capas de perfil, Wi-Fi y compuerta de padres. Al pulsarlo
+  abre un diálogo «¿SEGURO QUE QUERÉS APAGAR?» con «SÍ, APAGAR» y «CANCELAR»; Escape o un clic
+  fuera cancelan. Al confirmar muestra «APAGANDO...» y llama a la API.
+- `app/power.py`: `schedule_poweroff()` lanza
+  `sudo -n /usr/bin/systemctl poweroff --no-block` sin bloquear la respuesta; devuelve error si el
+  comando no se puede iniciar.
+- `app/main.py`: nuevo `POST /api/poweroff` que ejecuta el apagado en un hilo.
+- `test/test_power.py`: dos pruebas del comando y del error, con `subprocess.Popen` mockeado; nunca
+  apagan la máquina de desarrollo.
+
+**Verificación**
+
+- 48 tests unitarios en verde.
+- Botón visible en `/` y `/setup`; el modal se abre, Escape y CANCELAR lo cierran sin apagar.
+- Apagado real ejecutado desde el botón al final de la sesión: el tótem quedó apagado.
+- Deploy: se copian `app/`, `ui/` y `templates/` al tótem y se confirma con hashes, `/api/health` y
+  la ruta `POST /api/poweroff` presente antes de apagar.
